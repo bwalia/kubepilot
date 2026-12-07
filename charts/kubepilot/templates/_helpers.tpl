@@ -56,3 +56,16 @@ ServiceAccount name
 {{- default "default" .Values.serviceAccount.name }}
 {{- end }}
 {{- end }}
+
+{{/*
+The KubePilot image reference, shared by the server and the node agent so the
+two always run the same build. A digest, when set, wins over the tag:
+repository@sha256:… pins one exact build, which a tag like "latest" cannot.
+*/}}
+{{- define "kubepilot.image" -}}
+{{- if .Values.image.digest -}}
+{{ .Values.image.repository }}@{{ .Values.image.digest }}
+{{- else -}}
+{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}
+{{- end -}}
+{{- end }}
