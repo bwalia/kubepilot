@@ -59,6 +59,25 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Use Homebrew Ruby
+        run: |
+          set -euo pipefail
+          # The runner's PATH depends on how it was started: launched without a
+          # login shell it lacks /opt/homebrew, so `bundle` is macOS's Ruby 2.6
+          # and can't load the Bundler 4 that Gemfile.lock pins. Put Homebrew's
+          # Ruby and its gem binaries first ourselves (later steps read GITHUB_PATH).
+          brew_prefix=/opt/homebrew
+          ruby_bin="$brew_prefix/opt/ruby/bin"
+          if [ ! -x "$ruby_bin/ruby" ]; then
+            echo "::error::Homebrew Ruby not found at $ruby_bin; run 'brew install ruby' on the runner"
+            exit 1
+          fi
+          gem_bin="$("$ruby_bin/ruby" -e 'print Gem.default_bindir')"
+          user_gem_bin="$brew_prefix/lib/ruby/gems/$("$ruby_bin/ruby" -e 'print RbConfig::CONFIG["ruby_version"]')/bin"
+          # Each GITHUB_PATH line is prepended in turn, so the last one ends up first.
+          { echo "$brew_prefix/bin"; echo "$ruby_bin"; echo "$gem_bin"; echo "$user_gem_bin"; } >> "$GITHUB_PATH"
+          "$ruby_bin/ruby" --version
+
       - name: Configure build keychain
         run: |
           set -euo pipefail
