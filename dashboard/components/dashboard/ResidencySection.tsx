@@ -105,7 +105,7 @@ export function ResidencySection({ namespace }: { namespace: string }) {
 
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-7">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 2xl:grid-cols-7">
         <Stat icon={Globe2} label="Countries" hint="Where pods run" value={stats.countries} loading={isLoading} />
         <Stat icon={MapPin} label="Regions" hint="topology region" value={stats.regions} loading={isLoading} />
         <Stat icon={MapPin} label="Zones" hint="topology zone" value={stats.zones} loading={isLoading} />
@@ -146,7 +146,7 @@ export function ResidencySection({ namespace }: { namespace: string }) {
       {data && <PolicyBanner report={data} violations={stats.violations} />}
 
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 [&>div]:mb-0">
           <SubTabs<View>
             label="Residency views"
             tabs={[
@@ -229,7 +229,7 @@ function PolicyBanner({ report, violations }: { report: ResidencyReport; violati
         <p className="text-sm text-pilot-muted">
           No namespace in this view declares a residency policy, so placement is shown but not checked. Add{" "}
           <code className="font-mono text-pilot-text-secondary">kubepilot.io/data-residency: &quot;GB,IE&quot;</code> as an annotation
-          on a namespace to have its pods checked.
+          on a namespace to have its pods and disks checked.
         </p>
       </div>
     );
@@ -260,6 +260,7 @@ const STATUS_ORDER: Record<ResidencyStatus, number> = {
 
 /** Workloads × countries, pod counts in each cell. */
 function AppMatrix({ report, loading, error }: { report?: ResidencyReport; loading: boolean; error: unknown }) {
+  const anyPolicy = Object.keys(report?.policies ?? {}).length > 0;
   const countries = useMemo(() => {
     const set = new Set<string>();
     for (const p of report?.pods ?? []) if (p.node) set.add(p.country || UNKNOWN);
@@ -330,11 +331,18 @@ function AppMatrix({ report, loading, error }: { report?: ResidencyReport; loadi
     },
     { header: "Regions", cell: (w) => <span className="text-sm">{list(w.regions)}</span>, hideBelow: "md" },
     { header: "Zones", cell: (w) => <span className="text-sm">{list(w.zones)}</span>, hideBelow: "lg" },
-    {
-      header: "Allowed",
-      cell: (w) => <span className="font-mono text-sm">{w.allowed?.length ? w.allowed.join(", ") : "—"}</span>,
-      hideBelow: "md",
-    },
+    // An all-dash column on a cluster with no policies is just width.
+    ...(anyPolicy
+      ? [
+          {
+            header: "Allowed",
+            cell: (w: ResidencyWorkload) => (
+              <span className="font-mono text-sm">{w.allowed?.length ? w.allowed.join(", ") : "—"}</span>
+            ),
+            hideBelow: "md" as const,
+          },
+        ]
+      : []),
     { header: "Residency", cell: (w) => <StatusBadge status={w.status} />, sortValue: (w) => STATUS_ORDER[w.status] },
   ];
 
@@ -512,7 +520,9 @@ function DisksTable({ report, loading, error }: { report?: ResidencyReport; load
           <div className="truncate">
             {v.node ? <span className="font-mono">{v.node}</span> : [v.zone, v.region].filter(Boolean).join(" · ") || "—"}
           </div>
-          {v.basis && <div className="truncate text-xs text-pilot-muted">{v.basis}</div>}
+          {(v.node || v.basis) && (
+            <div className="truncate text-xs text-pilot-muted">{v.node ? "on this node's own disk" : v.basis}</div>
+          )}
         </div>
       ),
       sortValue: (v) => v.node || v.zone || v.region || "",
@@ -615,8 +625,8 @@ function Stat({
           {value}
         </div>
       )}
-      <div className="mt-1 flex items-center gap-1.5 text-sm font-semibold text-pilot-text-secondary">
-        <Icon className="h-3.5 w-3.5 shrink-0 text-pilot-muted" aria-hidden="true" />
+      <div className="mt-1 flex items-start gap-1.5 text-sm font-semibold text-pilot-text-secondary">
+        <Icon className="mt-[0.2rem] h-3.5 w-3.5 shrink-0 text-pilot-muted" aria-hidden="true" />
         {label}
       </div>
       <div className="text-xs text-pilot-muted">{hint}</div>
