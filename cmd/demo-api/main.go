@@ -62,6 +62,7 @@ func (s *server) routes() http.Handler {
 	api.HandleFunc("/clusters/crashing-pods", s.handleCrashingPods).Methods(http.MethodGet)
 	api.HandleFunc("/clusters/deployments", s.handleDeployments).Methods(http.MethodGet)
 	api.HandleFunc("/clusters/nodes", s.handleNodes).Methods(http.MethodGet)
+	api.HandleFunc("/clusters/residency", s.handleResidency).Methods(http.MethodGet)
 	api.HandleFunc("/clusters/services", s.handleServices).Methods(http.MethodGet)
 	api.HandleFunc("/namespaces", s.handleNamespaces).Methods(http.MethodGet)
 	api.HandleFunc("/events", s.handleEvents).Methods(http.MethodGet)

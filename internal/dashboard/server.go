@@ -165,6 +165,7 @@ func (s *Server) Handler() http.Handler {
 	api.HandleFunc("/clusters/nodes/{name}/targeting", s.handleNodeTargeting).Methods(http.MethodGet)
 	api.HandleFunc("/clusters/crashing-pods", s.handleCrashingPods).Methods(http.MethodGet)
 	api.HandleFunc("/clusters/pod-usage", s.handlePodUsage).Methods(http.MethodGet)
+	api.HandleFunc("/clusters/residency", s.handleResidency).Methods(http.MethodGet)
 	api.HandleFunc("/clusters/service-graph", s.handleServiceGraph).Methods(http.MethodGet)
 	api.HandleFunc("/events", s.handleListEvents).Methods(http.MethodGet)
 	api.HandleFunc("/troubleshooting/summary", s.handleClusterTroubleshooting).Methods(http.MethodGet)
@@ -369,6 +370,21 @@ func (s *Server) handleListNodes(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, nodes)
+}
+
+// handleResidency reports where every pod runs (node, zone, region, country)
+// and whether that satisfies its namespace's kubepilot.io/data-residency policy.
+func (s *Server) handleResidency(w http.ResponseWriter, r *http.Request) {
+	ns := strings.TrimSpace(r.URL.Query().Get("namespace"))
+	if strings.EqualFold(ns, "all") {
+		ns = ""
+	}
+	report, err := s.k8sFor(r).GetResidencyReport(r.Context(), ns)
+	if err != nil {
+		httpError(w, err, http.StatusInternalServerError)
+		return
+	}
+	writeJSONCompressed(w, r, report)
 }
 
 func (s *Server) handleNodeTargeting(w http.ResponseWriter, r *http.Request) {

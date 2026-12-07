@@ -53,6 +53,8 @@ struct DashboardView: View {
                     PodsListView(initialFilter: filter)
                 case .nodes:
                     NodesListView()
+                case .residency:
+                    ResidencyView()
                 case .events:
                     AlertsView()
                 case .pod(let ns, let name):
@@ -219,6 +221,31 @@ struct DashboardView: View {
                 }
             }
 
+            // Same entry point as the web dashboard's "Where are these?" link.
+            NavigationLink(value: DashboardDestination.residency) {
+                SurfaceCard {
+                    HStack(spacing: Theme.spacingSM) {
+                        Image(systemName: "globe.europe.africa.fill")
+                            .font(.title3)
+                            .foregroundStyle(Theme.accentLight)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Data residency")
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(Theme.textPrimary)
+                            Text("Which country, region and node every app and disk is in")
+                                .font(.caption)
+                                .foregroundStyle(Theme.muted)
+                        }
+                        Spacer(minLength: 0)
+                        Image(systemName: "chevron.right")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(Theme.muted)
+                    }
+                }
+            }
+            .buttonStyle(.pressable)
+            .accessibilityHint("Opens where apps and data are physically located")
+
             if viewModel.clusterNodes.isEmpty {
                 EmptyStateView(
                     title: "No Nodes",
@@ -248,6 +275,7 @@ struct DashboardView: View {
 enum DashboardDestination: Hashable {
     case pods(PodFilter)
     case nodes
+    case residency
     case events
     case pod(String, String)
     case podAI(String, String)

@@ -92,6 +92,12 @@ enum KubePilotAPI {
         return APIRequest(path: "clusters/pod-usage", query: query)
     }
 
+    /// Where every pod and disk is (node, zone, region, country) and whether
+    /// that satisfies its namespace's data-residency policy.
+    static func residency(namespace: String = "") -> APIRequest {
+        APIRequest(path: "clusters/residency", query: ["namespace": namespace])
+    }
+
     static func troubleshootingSummary(namespace: String = "") -> APIRequest {
         APIRequest(path: "troubleshooting/summary", query: ["namespace": namespace])
     }
@@ -243,6 +249,10 @@ actor KubePilotService {
 
     func fetchPodUsage(namespace: String = "", top: Int? = nil) async throws -> PodUsageReport {
         try await client.send(KubePilotAPI.podUsage(namespace: namespace, top: top))
+    }
+
+    func fetchResidency(namespace: String = "") async throws -> ResidencyReport {
+        try await client.send(KubePilotAPI.residency(namespace: namespace))
     }
 
     func fetchPods(namespace: String = "") async throws -> [PodSummary] {

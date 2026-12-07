@@ -402,6 +402,88 @@ export const listDeployments = (namespace = ""): Promise<DeploymentSummary[]> =>
 export const listNodes = (): Promise<NodeSummary[]> =>
   http.get("/clusters/nodes").then((r) => r.data);
 
+// ── Data residency ────────────────────────────────────────────────────────────
+// Where each pod physically runs (node → zone → region → country) and whether
+// that satisfies its namespace's kubepilot.io/data-residency policy.
+
+export type CountrySource = "label" | "inferred" | "unknown";
+export type ResidencyStatus = "compliant" | "violation" | "unverified" | "no_policy" | "unscheduled";
+
+export interface ResidencyNode {
+  node: string;
+  ready: boolean;
+  control_plane: boolean;
+  provider?: string;
+  region?: string;
+  zone?: string;
+  country?: string;
+  country_source: CountrySource;
+  instance_type?: string;
+  pod_count: number;
+}
+
+export interface ResidencyPod {
+  name: string;
+  namespace: string;
+  owner_kind?: string;
+  owner_name?: string;
+  phase: string;
+  node?: string;
+  region?: string;
+  zone?: string;
+  country?: string;
+  allowed?: string[];
+  status: ResidencyStatus;
+}
+
+export interface ResidencyWorkload {
+  namespace: string;
+  kind: string;
+  name: string;
+  pods: number;
+  nodes: string[] | null;
+  zones: string[] | null;
+  regions: string[] | null;
+  countries: string[] | null;
+  allowed?: string[];
+  /** Where the app's persistent disks are — may differ from where its pods run. */
+  volume_countries: string[] | null;
+  volumes: number;
+  unknown_volumes: number;
+  status: ResidencyStatus;
+}
+
+export interface ResidencyVolume {
+  namespace: string;
+  claim: string;
+  volume?: string;
+  storage_class?: string;
+  driver?: string;
+  capacity?: string;
+  /** Set when the data lives on one node's disk (local-path, hostPath, local). */
+  node?: string;
+  region?: string;
+  zone?: string;
+  country?: string;
+  country_source: CountrySource;
+  /** How the location was worked out, in words. */
+  basis?: string;
+  used_by: string[];
+  allowed?: string[];
+  status: ResidencyStatus;
+}
+
+export interface ResidencyReport {
+  nodes: ResidencyNode[];
+  workloads: ResidencyWorkload[];
+  pods: ResidencyPod[];
+  volumes: ResidencyVolume[];
+  policies: Record<string, string[]>;
+}
+
+export const getResidencyReport = (namespace = ""): Promise<ResidencyReport> =>
+  http.get("/clusters/residency", { params: { namespace } }).then((r) => r.data);
+
 // A workload whose nodeSelector pins it to a given node.
 export interface NodeTargetingWorkload {
   kind: string;

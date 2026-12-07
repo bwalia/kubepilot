@@ -150,6 +150,36 @@ remove it if even metadata visibility is undesirable; the dashboard degrades gra
 The dashboard never bypasses Kubernetes RBAC — every call uses the same client credentials
 as the rest of KubePilot.
 
+## Data residency
+
+**Pilot → Data Residency** (also in the command palette, and linked from
+*Cluster Health → Machines*) shows where every pod physically runs, as a
+matrix of applications × countries (with where each app's disks are) plus
+per-node, per-pod and per-disk tables, with a
+CSV export for audits. Backed by `GET /api/v1/clusters/residency?namespace=`.
+
+| Fact | Where it comes from |
+| --- | --- |
+| Region / zone | `topology.kubernetes.io/region` / `zone` (legacy `failure-domain.beta.*` too); on-prem nodes can set `kubepilot.io/region` / `kubepilot.io/zone` |
+| Country | `kubepilot.io/country` node label (ISO 3166-1 alpha-2) if set; otherwise inferred from well-known AWS / GCP / Azure / DigitalOcean / Hetzner / Linode / OVH region names and marked *inferred*; otherwise **Unknown** — never guessed |
+| Disk location | Per PersistentVolumeClaim, in order: the node a local-path / local / hostPath volume is pinned to; `kubepilot.io/country` on the PV; zone/region from the PV's node affinity or topology labels (incl. EBS, GKE PD and Azure Disk CSI keys); `kubepilot.io/country` label or annotation on the StorageClass (use this for NFS, Longhorn and other network storage) |
+| Policy | `kubepilot.io/data-residency` on the namespace — an annotation (`GB,IE`) or a label (`GB.IE`, since labels can't hold commas) |
+
+Each pod and each disk is `compliant`, `violation` (running in a country the namespace does
+not allow), `unverified` (policy set, but the node's country is unknown),
+`no_policy` or `unscheduled`. An application takes the worst status of its pods and the disks they mount,
+so an app whose pods run in GB but whose volume is in Ireland is flagged.
+
+```bash
+kubectl label node <node> kubepilot.io/country=GB kubepilot.io/region=london-dc1
+kubectl annotate namespace <ns> kubepilot.io/data-residency=GB,IE
+kubectl annotate storageclass <class> kubepilot.io/country=GB
+```
+
+The page reports placement; it does not enforce it. To keep pods in a country,
+add a nodeSelector or node affinity on `kubepilot.io/country` (or the region
+label) to the workload.
+
 ## Port forwarding
 
 The dashboard can start `kubectl`-style port-forwards against the target cluster for Pods and

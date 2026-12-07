@@ -37,6 +37,7 @@ ios/
 │   │   ├── AI/                 # Persistent AI assistant
 │   │   ├── Alerts/             # Events, anomalies, RCA
 │   │   ├── Nodes/              # Node list + detail
+│   │   ├── Residency/          # Data residency: country/region/zone of apps and disks
 │   │   ├── Logs/               # Log viewer with live tail
 │   │   ├── Onboarding/         # Server connect + Face ID
 │   │   └── Settings/
@@ -81,6 +82,7 @@ open KubePilot.xcodeproj
 | **AI Assistant** | Chat-style interface using `/ai/interpret` + troubleshooting summary |
 | **Alerts** | Anomalies, cluster events, RCA reports |
 | **Nodes** | All node IPs, pressure, capacity |
+| **Data Residency** | From Dashboard → Cluster Nodes. Apps × countries, nodes and disks with region/zone/country, checked against each namespace's `kubepilot.io/data-residency` policy |
 | **Settings** | Account, cluster context, sign out |
 
 ## API Integration
@@ -99,6 +101,7 @@ All endpoints mirror `dashboard/lib/api.ts`. Key mobile paths:
 | `GET /api/v1/events` | Alerts timeline |
 | `GET /api/v1/rca` | RCA list |
 | `GET /api/v1/anomalies` | Detected issues |
+| `GET /api/v1/clusters/residency` | Data Residency screen (also served by the hosted and offline demos) |
 
 ### JSON Casing
 

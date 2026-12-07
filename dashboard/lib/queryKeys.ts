@@ -31,5 +31,6 @@ export const qk = {
   secrets: (namespace: string) => ["secrets", namespace] as const,
   pvcs: (namespace: string) => ["pvcs", namespace] as const,
   storageClasses: () => ["storageclasses"] as const,
+  residency: (namespace: string) => ["residency", namespace] as const,
   health: (namespace: string) => ["troubleshooting-summary", namespace] as const,
 };

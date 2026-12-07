@@ -34,6 +34,8 @@ enum DemoFixtures {
             return utf8(eventsJSON)
         case "clusters/pod-usage":
             return utf8(podUsageJSON)
+        case "clusters/residency":
+            return utf8(residencyJSON)
         case "troubleshooting/summary":
             return utf8(troubleshootingJSON)
         case "ai/health":
@@ -86,6 +88,31 @@ enum DemoFixtures {
     {"name":"ingress-nginx-controller-6f7c","namespace":"ingress-nginx","node":"demo-node-2","phase":"Running","owner_kind":"Deployment","owner_name":"ingress-nginx-controller","restarts":0,"cpu_usage_milli":120,"cpu_request_milli":100,"cpu_limit_milli":0,"mem_usage_bytes":188743680,"mem_request_bytes":94371840,"mem_limit_bytes":0,"storage_used_bytes":20971520,"ephemeral_used_bytes":20971520,"pvc_used_bytes":0,"pvc_capacity_bytes":0},
     {"name":"prometheus-server-0","namespace":"monitoring","node":"demo-node-3","phase":"Running","owner_kind":"StatefulSet","owner_name":"prometheus-server","restarts":0,"cpu_usage_milli":260,"cpu_request_milli":200,"cpu_limit_milli":0,"mem_usage_bytes":1073741824,"mem_request_bytes":536870912,"mem_limit_bytes":0,"storage_used_bytes":21474836480,"ephemeral_used_bytes":0,"pvc_used_bytes":21474836480,"pvc_capacity_bytes":21474836480,"storage_estimated":true,"pvc_count":1}
     ]}
+    """
+
+    /// Same cluster as the pod and node fixtures, placed in AWS London. payments
+    /// is GB-only; checkout-api mounts an NFS share with no known location, so
+    /// it shows as unverified. Mirrors the hosted demo (cmd/demo-api/residency.go).
+    static let residencyJSON = """
+    {"nodes":[
+    {"node":"demo-control-1","ready":true,"control_plane":true,"provider":"aws","region":"eu-west-2","zone":"eu-west-2a","country":"GB","country_source":"inferred","instance_type":"m6i.xlarge","pod_count":1},
+    {"node":"demo-worker-1","ready":true,"control_plane":false,"provider":"aws","region":"eu-west-2","zone":"eu-west-2b","country":"GB","country_source":"inferred","instance_type":"m6i.2xlarge","pod_count":2},
+    {"node":"demo-worker-2","ready":true,"control_plane":false,"provider":"aws","region":"eu-west-2","zone":"eu-west-2c","country":"GB","country_source":"inferred","instance_type":"m6i.2xlarge","pod_count":1}
+    ],"workloads":[
+    {"namespace":"kube-system","kind":"Deployment","name":"coredns","pods":1,"nodes":["demo-control-1"],"zones":["eu-west-2a"],"regions":["eu-west-2"],"countries":["GB"],"volume_countries":null,"volumes":0,"unknown_volumes":0,"status":"no_policy"},
+    {"namespace":"kube-system","kind":"Deployment","name":"metrics-server","pods":1,"nodes":null,"zones":null,"regions":null,"countries":null,"volume_countries":null,"volumes":0,"unknown_volumes":0,"status":"unscheduled"},
+    {"namespace":"payments","kind":"Deployment","name":"checkout-api","pods":2,"nodes":["demo-worker-1","demo-worker-2"],"zones":["eu-west-2b","eu-west-2c"],"regions":["eu-west-2"],"countries":["GB"],"allowed":["GB"],"volume_countries":null,"volumes":1,"unknown_volumes":1,"status":"unverified"},
+    {"namespace":"payments","kind":"StatefulSet","name":"redis-cart","pods":1,"nodes":["demo-worker-1"],"zones":["eu-west-2b"],"regions":["eu-west-2"],"countries":["GB"],"allowed":["GB"],"volume_countries":["GB"],"volumes":1,"unknown_volumes":0,"status":"compliant"}
+    ],"pods":[
+    {"name":"checkout-api-7d9f8c","namespace":"payments","owner_kind":"Deployment","owner_name":"checkout-api","phase":"Running","node":"demo-worker-1","region":"eu-west-2","zone":"eu-west-2b","country":"GB","allowed":["GB"],"status":"compliant"},
+    {"name":"checkout-api-9ab12e","namespace":"payments","owner_kind":"Deployment","owner_name":"checkout-api","phase":"Running","node":"demo-worker-2","region":"eu-west-2","zone":"eu-west-2c","country":"GB","allowed":["GB"],"status":"compliant"},
+    {"name":"redis-cart-0","namespace":"payments","owner_kind":"StatefulSet","owner_name":"redis-cart","phase":"Running","node":"demo-worker-1","region":"eu-west-2","zone":"eu-west-2b","country":"GB","allowed":["GB"],"status":"compliant"},
+    {"name":"coredns-5d4f","namespace":"kube-system","owner_kind":"Deployment","owner_name":"coredns","phase":"Running","node":"demo-control-1","region":"eu-west-2","zone":"eu-west-2a","country":"GB","status":"no_policy"},
+    {"name":"metrics-server","namespace":"kube-system","owner_kind":"Deployment","owner_name":"metrics-server","phase":"Pending","status":"unscheduled"}
+    ],"volumes":[
+    {"namespace":"payments","claim":"data-redis-cart-0","volume":"pvc-3f2a91c0-redis","storage_class":"gp3","driver":"ebs.csi.aws.com","capacity":"8Gi","region":"eu-west-2","zone":"eu-west-2b","country":"GB","country_source":"inferred","basis":"volume zone","used_by":["StatefulSet/redis-cart"],"allowed":["GB"],"status":"compliant"},
+    {"namespace":"payments","claim":"receipts-archive","volume":"pvc-7c1e4f0a-receipts","storage_class":"nfs-archive","driver":"nfs (10.20.5.40)","capacity":"500Gi","country_source":"unknown","basis":"no topology on the volume (network storage?)","used_by":["Deployment/checkout-api"],"allowed":["GB"],"status":"unverified"}
+    ],"policies":{"payments":["GB"]}}
     """
 
     private static let podsJSON = """
