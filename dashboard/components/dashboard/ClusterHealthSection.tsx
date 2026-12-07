@@ -7,7 +7,8 @@ import { ResourceMeters } from "@/components/dashboard/ResourceMeters";
 import { TopConsumers } from "@/components/usage/TopConsumers";
 import { ResourceTable, type Column } from "./ResourceTable";
 import { Badge } from "@/components/ui/badge";
-import { AlertTriangle, Activity } from "lucide-react";
+import { AlertTriangle, Activity, Globe2 } from "lucide-react";
+import { requestDashboardTarget } from "@/lib/dashboardNav";
 import { InsightActions } from "@/components/AIReportActions";
 import { StatusPill } from "@/components/ui/StatusPill";
 import { explainPod, explainNode } from "@/lib/k8sExplain";
@@ -107,9 +108,19 @@ export function ClusterHealthSection({ namespace }: { namespace: string }) {
 
       {/* Node health */}
       <section>
-        <h3 className="text-sm font-bold font-display text-pilot-text-primary mb-3 flex items-center gap-2">
-          <Activity className="h-4 w-4 text-pilot-accent" /> Machines
-        </h3>
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-sm font-bold font-display text-pilot-text-primary flex items-center gap-2">
+            <Activity className="h-4 w-4 text-pilot-accent" /> Machines
+          </h3>
+          {/* Same page, different section: the palette's channel does the switch. */}
+          <button
+            type="button"
+            onClick={() => requestDashboardTarget({ type: "section", section: "residency" })}
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-pilot-accent hover:text-pilot-accent-light"
+          >
+            <Globe2 className="h-4 w-4" /> Where are these? See data residency
+          </button>
+        </div>
         <NodeHealthTable nodes={data?.nodes ?? []} loading={isLoading} />
       </section>
     </div>

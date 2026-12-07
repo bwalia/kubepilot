@@ -25,12 +25,13 @@ import { ConfigSection } from "@/components/dashboard/ConfigSection";
 import { ClusterHealthSection } from "@/components/dashboard/ClusterHealthSection";
 import { EventsSection } from "@/components/dashboard/EventsSection";
 import { TopologySection } from "@/components/dashboard/TopologySection";
+import { ResidencySection } from "@/components/dashboard/ResidencySection";
 import { PodDetailDrawer } from "@/components/dashboard/PodDetailDrawer";
 import { PortForwardSessionsPanel } from "@/components/PortForwardSessionsPanel";
 import { DeckSidebar } from "@/components/DeckSidebar";
 import { Breadcrumb } from "@/components/Breadcrumb";
 import { Dialog, DrawerContent } from "@/components/ui/dialog";
-import { LayoutDashboard, Boxes, Network, Database, HeartPulse, FileWarning, Share2, X, Menu, Layers, Gauge } from "lucide-react";
+import { LayoutDashboard, Boxes, Network, Database, HeartPulse, FileWarning, Share2, X, Menu, Layers, Gauge, Globe2 } from "lucide-react";
 import dynamic from "next/dynamic";
 import { UsageTableSkeleton } from "@/components/usage/UsageTableSkeleton";
 
@@ -40,7 +41,7 @@ const ResourceUsageTable = dynamic(
   { ssr: false, loading: () => <UsageTableSkeleton /> },
 );
 
-type Section = "overview" | "workloads" | "usage" | "network" | "config" | "topology" | "health" | "events";
+type Section = "overview" | "workloads" | "usage" | "network" | "config" | "topology" | "health" | "residency" | "events";
 
 // Every section carries a one-line description. The nav label has to stay
 // short, but a label alone ("Workloads", "Config & Storage") assumes you
@@ -88,6 +89,12 @@ const SECTIONS: { key: Section; label: string; icon: typeof Boxes; blurb: string
     label: "Cluster Health",
     icon: HeartPulse,
     blurb: "The machines behind the cluster, and whether they have room to spare.",
+  },
+  {
+    key: "residency",
+    label: "Data Residency",
+    icon: Globe2,
+    blurb: "Which country, region, zone and node every app runs in — and whether that is where its namespace allows.",
   },
   {
     key: "events",
@@ -243,6 +250,7 @@ export default function KubernetesDashboard() {
             )}
             {section === "topology" && <TopologySection />}
             {section === "health" && <ClusterHealthSection namespace={namespace} />}
+            {section === "residency" && <ResidencySection namespace={namespace} />}
             {section === "events" && <EventsSection />}
 
             {section !== "topology" && (
