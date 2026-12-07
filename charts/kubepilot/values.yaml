@@ -9,6 +9,9 @@ image:
   repository: ghcr.io/kubepilot/kubepilot
   pullPolicy: IfNotPresent
   tag: ""  # Defaults to Chart.appVersion
+  # Pin one exact build, e.g. "sha256:0325…". Overrides tag when set; used by
+  # both the server and the node agent.
+  digest: ""
 
 imagePullSecrets: []
 nameOverride: ""

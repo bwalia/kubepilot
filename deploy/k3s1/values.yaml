@@ -7,6 +7,10 @@ replicaCount: 1
 image:
   repository: ghcr.io/bwalia/kubepilot
   tag: latest
+  # Pinned build — wins over tag, for the server and the node agents alike. To deploy a newer :latest, copy its digest
+  # here (`docker buildx imagetools inspect ghcr.io/bwalia/kubepilot:latest`) and helm upgrade; see README.md.
+  # 4ac2cd5 = data residency (#91) + iOS 1.1.0 (#92), pinned 2026-12-07. Previous pin: sha256:70a09da0… (2026-10-15).
+  digest: sha256:03255f77a1b9f2db0abc4004fae4fea575e86500f09277930a6518fd7a669326
   pullPolicy: Always
 
 kubepilot:
