@@ -30,7 +30,7 @@ spec:
     spec:
       containers:
         - name: demo-api
-          image: docker.io/bwalia/kubepilot-demo-api:8a521e7@sha256:5729ad866718f553b5c5d2ea185c9372e10b47115b18bbdbcb1c382fdf58ff7a
+          image: docker.io/bwalia/kubepilot-demo-api:851a831@sha256:0ed50e7933a9e78dc38291901655070b981b0acd5997126995978a5825d00796
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
