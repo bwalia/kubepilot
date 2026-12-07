@@ -106,6 +106,17 @@ var nodes = []node{
 	{Name: "kp-worker-5", Zone: "eu-west-2b", Instance: "c6i.2xlarge", CPU: 8, MemGi: 16, LAN: "10.20.1.25", Tunnel: "100.64.1.25", baseCPU: 57, baseMem: 62},
 }
 
+// statefulNode is the node a StatefulSet replica (and its volume) lives on.
+// postgres-1 is pinned to kp-worker-4 so the disk-pressure incident there has
+// a victim.
+func statefulNode(name string, i int) string {
+	if name == "postgres" && i == 1 {
+		return "kp-worker-4"
+	}
+	workers := workerNames()
+	return workers[int(hash64(name, fmt.Sprint(i))%uint64(len(workers)))]
+}
+
 func workerNames() []string {
 	var out []string
 	for _, n := range nodes {
@@ -497,11 +508,8 @@ func simulate(now time.Time) snapshot {
 				p := pod{
 					Name: fmt.Sprintf("%s-%d", w.Name, i), Namespace: w.Namespace, Workload: w, Index: i,
 					Image: w.Image, Phase: "Running", Ready: true,
-					Node:    workers[int(hash64(w.Name, fmt.Sprint(i))%uint64(len(workers)))],
+					Node:    statefulNode(w.Name, i),
 					Started: start.Add(time.Duration(i) * 95 * time.Second),
-				}
-				if w.Name == "postgres" && i == 1 {
-					p.Node = "kp-worker-4"
 				}
 				s.Pods = append(s.Pods, p)
 			}
