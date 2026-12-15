@@ -5,5 +5,46 @@
   "namespace": "kubepilot",
   "category": "blog",
   "categoryName": "Blog",
-  "authorDefault": "Balinder Walia"
+  "authorDefault": "Balinder Walia",
+  "relatedPages": [
+    {
+      "keywords": [
+        "ios",
+        "iphone",
+        "ipad",
+        "mobile"
+      ],
+      "title": "KubePilot for iPhone & iPad",
+      "url": "../index.html#ios-app"
+    },
+    {
+      "keywords": [
+        "autopilot",
+        "copilot",
+        "incident-response",
+        "sre",
+        "ai"
+      ],
+      "title": "CoPilot, Pilot & AutoPilot modes",
+      "url": "../index.html#modes"
+    },
+    {
+      "keywords": [
+        "tutorial",
+        "gitops",
+        "install",
+        "helm"
+      ],
+      "title": "Install KubePilot in minutes",
+      "url": "../index.html#install"
+    },
+    {
+      "keywords": [
+        "release",
+        "kubepilot"
+      ],
+      "title": "The full KubePilot feature set",
+      "url": "../index.html#features"
+    }
+  ]
 }

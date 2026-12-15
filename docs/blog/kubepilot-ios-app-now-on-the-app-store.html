@@ -37,19 +37,23 @@
         </div>
       </div>
     </header>
-    <main>
-      <article class="wrap article">
+    <main class="blog-layout">
+      <article class="article">
         <a class="back" href="./index.html">&larr; All posts</a>
         <div class="tags"><span class="tag">KubePilot</span><span class="tag">iOS</span><span class="tag">Kubernetes</span><span class="tag">SRE</span><span class="tag">Release</span></div>
         <h1>KubePilot for iPhone and iPad Is Now on the App Store</h1>
         <div class="meta">
           <span>Balinder Walia</span>
           <span>&middot;</span>
-          <span>4 Nov 2026</span>
+          <span><time datetime="2026-11-04">4 Nov 2026</time></span>
           <span>&middot;</span>
           <span>~5 min read</span>
         </div>
         <img class="hero-img" src="assets/img/ios-ipad-hero.jpg" alt="" />
+        <details class="toc-mobile">
+          <summary>On this page</summary>
+          <nav class="toc-nav" aria-label="On this page"><ul class="toc-list"><li class="toc-l2"><a href="#why-a-mobile-app-for-kubernetes">Why a mobile app for Kubernetes?</a></li><li class="toc-l2"><a href="#what-you-can-do-from-your-phone">What you can do from your phone</a></li><li class="toc-l3"><a href="#cluster-health-at-a-glance">📊 Cluster health at a glance</a></li><li class="toc-l3"><a href="#pod-triage">🔎 Pod triage</a></li><li class="toc-l3"><a href="#ai-root-cause-analysis">🧠 AI root-cause analysis</a></li><li class="toc-l3"><a href="#alerts-rca-history">🚨 Alerts &amp; RCA history</a></li><li class="toc-l2"><a href="#built-for-the-ipad-too">Built for the iPad too</a></li><li class="toc-l2"><a href="#your-clusters-your-data">Your clusters, your data</a></li><li class="toc-l2"><a href="#siri-and-shortcuts">Siri and Shortcuts</a></li><li class="toc-l2"><a href="#try-it-in-30-seconds">Try it in 30 seconds</a></li><li class="toc-l3"><a href="#install-the-app">Install the app</a></li><li class="toc-l3"><a href="#tap-try-the-live-demo">Tap “Try the live demo”</a></li><li class="toc-l3"><a href="#connect-your-own-cluster">Connect your own cluster</a></li><li class="toc-l2"><a href="#whats-next">What's next</a></li></ul></nav>
+        </details>
         <div class="prose">
 <p>
   <strong>KubePilot for iPhone and iPad is live on the App Store.</strong> It's free, it's
@@ -63,7 +67,7 @@
   </a>
 </p>
 
-<h2>Why a mobile app for Kubernetes?</h2>
+<h2 id="why-a-mobile-app-for-kubernetes">Why a mobile app for Kubernetes?</h2>
 <p>
   Pages don't wait until you're at your desk. When an alert fires on the train, at dinner or at 2am,
   the first ten minutes go on one question: <em>how bad is this, and what's actually broken?</em>
@@ -72,26 +76,26 @@
   you'll know that too.
 </p>
 
-<h2>What you can do from your phone</h2>
+<h2 id="what-you-can-do-from-your-phone">What you can do from your phone</h2>
 <div class="grid2" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr));">
   <div class="card">
-    <h3>📊 Cluster health at a glance</h3>
+    <h3 id="cluster-health-at-a-glance">📊 Cluster health at a glance</h3>
     <p>A health score, healthy vs failing pods, CrashLoop and Pending counts, node problems and
     alerts, plus the <strong>top CPU, memory and storage consumers</strong> so you can see what's
     eating the cluster.</p>
   </div>
   <div class="card">
-    <h3>🔎 Pod triage</h3>
+    <h3 id="pod-triage">🔎 Pod triage</h3>
     <p>Search and filter pods by CrashLoop, OOM or Pending across namespaces. Open one to see its
     overview, events, sanitized YAML and <strong>live-tailing logs</strong>.</p>
   </div>
   <div class="card">
-    <h3>🧠 AI root-cause analysis</h3>
+    <h3 id="ai-root-cause-analysis">🧠 AI root-cause analysis</h3>
     <p>Tap <strong>Analyse with AI</strong> on a failing pod, or ask the assistant a question in plain
     English. It uses the AI engine on your KubePilot server, including local LLMs via Ollama.</p>
   </div>
   <div class="card">
-    <h3>🚨 Alerts &amp; RCA history</h3>
+    <h3 id="alerts-rca-history">🚨 Alerts &amp; RCA history</h3>
     <p>Anomalies, cluster events and saved RCA reports in one timeline, so you can catch up on
     what happened overnight.</p>
   </div>
@@ -102,14 +106,14 @@
   <img src="assets/img/ios-03_ai.jpg" alt="KubePilot iOS AI assistant" loading="lazy" style="width:100%;border-radius:18px;border:1px solid rgb(var(--p-border));" />
 </div>
 
-<h2>Built for the iPad too</h2>
+<h2 id="built-for-the-ipad-too">Built for the iPad too</h2>
 <p>
   On iPad, KubePilot uses the extra space for a full dashboard. Keep it next to your laptop as a
   second screen during an incident, or take it into the war room.
 </p>
 <img src="assets/img/ios-05_ipad_dashboard.jpg" alt="KubePilot dashboard on iPad" loading="lazy" style="display:block;width:100%;max-width:440px;margin:1.25rem auto;border-radius:18px;border:1px solid rgb(var(--p-border));" />
 
-<h2>Your clusters, your data</h2>
+<h2 id="your-clusters-your-data">Your clusters, your data</h2>
 <p>
   KubePilot isn't a SaaS. The app talks <strong>directly to your own KubePilot server</strong>,
   whether that's on your LAN, in your VPC or behind your ingress. There is:
@@ -121,18 +125,18 @@
   <li>AI requests go to <em>your</em> server's configured provider. The app asks for your consent before anything is shared and names the provider.</li>
 </ul>
 
-<h2>Siri and Shortcuts</h2>
+<h2 id="siri-and-shortcuts">Siri and Shortcuts</h2>
 <p>
   App Intents let you ask Siri or the Shortcuts app for a cluster health summary, or jump straight to
   your failing pods, without tapping through the app.
 </p>
 
-<h2>Try it in 30 seconds</h2>
-<div class="step-head"><span class="step-num">1</span><h3 style="margin:0;">Install the app</h3></div>
+<h2 id="try-it-in-30-seconds">Try it in 30 seconds</h2>
+<div class="step-head"><span class="step-num">1</span><h3 id="install-the-app" style="margin:0;">Install the app</h3></div>
 <p>Get <a href="https://apps.apple.com/app/kubepilot/id6791872512" rel="noopener">KubePilot on the App Store</a>. It's free on iPhone and iPad.</p>
-<div class="step-head"><span class="step-num">2</span><h3 style="margin:0;">Tap “Try the live demo”</h3></div>
+<div class="step-head"><span class="step-num">2</span><h3 id="tap-try-the-live-demo" style="margin:0;">Tap “Try the live demo”</h3></div>
 <p>Explore a hosted demo cluster straight away, with no server needed.</p>
-<div class="step-head"><span class="step-num">3</span><h3 style="margin:0;">Connect your own cluster</h3></div>
+<div class="step-head"><span class="step-num">3</span><h3 id="connect-your-own-cluster" style="margin:0;">Connect your own cluster</h3></div>
 <p>Run the open-source KubePilot server (Helm, Docker or from source), then enter its URL and a
 bearer token or basic-auth credentials in the app:</p>
 <pre><code>helm upgrade --install kubepilot charts/kubepilot \
@@ -144,7 +148,7 @@ bearer token or basic-auth credentials in the app:</p>
   <a class="btn-primary" href="https://github.com/bwalia/kubepilot">View KubePilot on GitHub →</a>
 </div>
 
-<h2>What's next</h2>
+<h2 id="whats-next">What's next</h2>
 <p>
   Push notifications for critical alerts, Live Activities for in-flight incidents and an Apple Watch
   glance are on the roadmap. If something would make your on-call shifts easier,
@@ -153,17 +157,54 @@ bearer token or basic-auth credentials in the app:</p>
 
         </div>
       </article>
+      <aside class="blog-sidebar" aria-label="Blog sidebar">
+      <nav class="sb-section sb-toc toc-nav" aria-label="On this page">
+        <h2 class="sb-title">On this page</h2>
+        <ul class="toc-list"><li class="toc-l2"><a href="#why-a-mobile-app-for-kubernetes">Why a mobile app for Kubernetes?</a></li><li class="toc-l2"><a href="#what-you-can-do-from-your-phone">What you can do from your phone</a></li><li class="toc-l3"><a href="#cluster-health-at-a-glance">📊 Cluster health at a glance</a></li><li class="toc-l3"><a href="#pod-triage">🔎 Pod triage</a></li><li class="toc-l3"><a href="#ai-root-cause-analysis">🧠 AI root-cause analysis</a></li><li class="toc-l3"><a href="#alerts-rca-history">🚨 Alerts &amp; RCA history</a></li><li class="toc-l2"><a href="#built-for-the-ipad-too">Built for the iPad too</a></li><li class="toc-l2"><a href="#your-clusters-your-data">Your clusters, your data</a></li><li class="toc-l2"><a href="#siri-and-shortcuts">Siri and Shortcuts</a></li><li class="toc-l2"><a href="#try-it-in-30-seconds">Try it in 30 seconds</a></li><li class="toc-l3"><a href="#install-the-app">Install the app</a></li><li class="toc-l3"><a href="#tap-try-the-live-demo">Tap “Try the live demo”</a></li><li class="toc-l3"><a href="#connect-your-own-cluster">Connect your own cluster</a></li><li class="toc-l2"><a href="#whats-next">What's next</a></li></ul>
+      </nav>
+      <nav class="sb-section sb-archive" aria-label="Blog archive">
+        <h2 class="sb-title">Blog archive</h2>
+        <ul class="sb-periods">
+          <li class="sb-row"><span class="sb-k">This week</span><span>Week of 14 Dec 2026</span><span class="sb-count" aria-label="0 posts">0</span></li>
+          <li class="sb-row"><span class="sb-k">This month</span><span>December 2026</span><span class="sb-count" aria-label="0 posts">0</span></li>
+        </ul>
+        <ul class="sb-years"><li class="sb-year is-active">
+            <div class="sb-row">
+              <button type="button" class="sb-toggle" aria-expanded="true" aria-controls="sb-year-2026" aria-label="Show months in 2026"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+              <a href="archive/2026/">2026</a><span class="sb-count" aria-label="2 posts">2</span>
+            </div>
+            <ul class="sb-months" id="sb-year-2026"><li class="sb-row is-active"><a href="archive/2026/11/" aria-current="true">November</a><span class="sb-count" aria-label="1 post">1</span></li><li class="sb-row"><a href="archive/2026/10/">October</a><span class="sb-count" aria-label="1 post">1</span></li></ul>
+          </li><li class="sb-year">
+            <div class="sb-row">
+              <button type="button" class="sb-toggle" aria-expanded="false" aria-controls="sb-year-2025" aria-label="Show months in 2025"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+              <a href="archive/2025/">2025</a><span class="sb-count" aria-label="1 post">1</span>
+            </div>
+            <ul class="sb-months" id="sb-year-2025" hidden><li class="sb-row"><a href="archive/2025/07/">July</a><span class="sb-count" aria-label="1 post">1</span></li></ul>
+          </li></ul>
+      </nav>
+      <nav class="sb-section" aria-label="Recent weeks">
+        <h2 class="sb-title">Recent weeks</h2>
+        <ul><li class="sb-row"><a href="archive/week/2026-11-02/">Week of 2 Nov 2026</a><span class="sb-count" aria-label="1 post">1</span></li><li class="sb-row"><a href="archive/week/2026-10-12/">Week of 12 Oct 2026</a><span class="sb-count" aria-label="1 post">1</span></li><li class="sb-row"><a href="archive/week/2025-07-21/">Week of 21 Jul 2025</a><span class="sb-count" aria-label="1 post">1</span></li></ul>
+      </nav>
+      <div class="sb-section sb-full"><a class="sb-full-link" href="archive/">View full archive &rarr;</a></div>
+      <nav class="sb-section sb-related" aria-label="Related links">
+        <h2 class="sb-title">Related links</h2>
+        <ul><li><a href="kubepilot-resolve-kubernetes-incidents-faster.html">KubePilot: Resolve Kubernetes Incidents Faster with CoPilot, Pilot and AutoPilot</a><time datetime="2026-10-13">13 Oct 2026</time></li><li><a href="kubeflow-argocd-mlops.html">Kubeflow + Argo CD: Making MLOps Work Like Charm</a><time datetime="2025-07-21">21 Jul 2025</time></li><li class="sb-site"><a href="../index.html#ios-app">KubePilot for iPhone &amp; iPad</a></li><li class="sb-site"><a href="../index.html#modes">CoPilot, Pilot &amp; AutoPilot modes</a></li><li class="sb-site"><a href="../index.html#features">The full KubePilot feature set</a></li></ul>
+      </nav>
+    </aside>
     </main>
     
     <footer class="footer">
       <div class="wrap">
         KubePilot &copy; 2025&ndash;2026 &middot;
         <a href="./index.html">Blog</a> &middot;
+        <a href="archive/">Archive</a> &middot;
         <a href="../privacy.html">Privacy</a> &middot;
         <a href="https://github.com/bwalia/kubepilot">GitHub</a> &middot;
         Sponsored by <a href="https://www.workstation.co.uk/en" rel="noopener">Workstation</a>
       </div>
     </footer>
     <script src="assets/theme.js"></script>
+    <script src="assets/blog-sidebar.js" defer></script>
   </body>
 </html>

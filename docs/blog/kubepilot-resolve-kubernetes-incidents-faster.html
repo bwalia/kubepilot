@@ -37,21 +37,25 @@
         </div>
       </div>
     </header>
-    <main>
-      <article class="wrap article">
+    <main class="blog-layout">
+      <article class="article">
         <a class="back" href="./index.html">&larr; All posts</a>
         <div class="tags"><span class="tag">KubePilot</span><span class="tag">Kubernetes</span><span class="tag">SRE</span><span class="tag">Incident Response</span><span class="tag">AI</span></div>
         <h1>KubePilot: Resolve Kubernetes Incidents Faster with CoPilot, Pilot and AutoPilot</h1>
         <div class="meta">
           <span>Balinder Walia</span>
           <span>&middot;</span>
-          <span>13 Oct 2026</span>
+          <span><time datetime="2026-10-13">13 Oct 2026</time></span>
           <span>&middot;</span>
           <span>~9 min read</span>
         </div>
         
+        <details class="toc-mobile">
+          <summary>On this page</summary>
+          <nav class="toc-nav" aria-label="On this page"><ul class="toc-list"><li class="toc-l2"><a href="#the-2am-problem">The 2am problem</a></li><li class="toc-l2"><a href="#watch-kubepilot-in-action">Watch: KubePilot in action</a></li><li class="toc-l2"><a href="#three-modes-one-incident-loop">Three modes, one incident loop</a></li><li class="toc-l3"><a href="#copilot-diagnose">🧠 CoPilot: diagnose</a></li><li class="toc-l3"><a href="#pilot-verify">🔎 Pilot: verify</a></li><li class="toc-l3"><a href="#autopilot-remediate">🛠️ AutoPilot: remediate</a></li><li class="toc-l2"><a href="#whats-new-in-kubepilot">What's new in KubePilot</a></li><li class="toc-l3"><a href="#durable-rca-history">Durable RCA history</a></li><li class="toc-l3"><a href="#pre-built-and-custom-runbooks">Pre-built and custom runbooks</a></li><li class="toc-l3"><a href="#cluster-resource-gauges-and-real-node-ips">Cluster resource gauges and real node IPs</a></li><li class="toc-l3"><a href="#port-forwarding-from-the-ui">Port-forwarding from the UI</a></li><li class="toc-l3"><a href="#accurate-health-numbers-everywhere">Accurate health numbers everywhere</a></li><li class="toc-l3"><a href="#slack-incident-cards">Slack incident cards</a></li><li class="toc-l3"><a href="#native-ios-companion">Native iOS companion</a></li><li class="toc-l3"><a href="#mcp-for-agents">MCP for agents</a></li><li class="toc-l2"><a href="#how-it-resolves-incidents-faster-a-worked-example">How it resolves incidents faster: a worked example</a></li><li class="toc-l3"><a href="#signal">Signal</a></li><li class="toc-l3"><a href="#diagnose-copilot">Diagnose (CoPilot)</a></li><li class="toc-l3"><a href="#verify-pilot">Verify (Pilot)</a></li><li class="toc-l3"><a href="#fix-autopilot">Fix (AutoPilot)</a></li><li class="toc-l3"><a href="#remember">Remember</a></li><li class="toc-l2"><a href="#safe-by-default">Safe by default</a></li><li class="toc-l2"><a href="#get-started-in-minutes">Get started in minutes</a></li><li class="toc-l3"><a href="#stop-debugging-blind">Stop debugging blind</a></li></ul></nav>
+        </details>
         <div class="prose">
-<h2>The 2am problem</h2>
+<h2 id="the-2am-problem">The 2am problem</h2>
           <p>
             Every Kubernetes incident starts the same way. Something pages you, maybe a Slack alert or a
             customer, and you open a terminal and start typing: <code>kubectl get pods -A</code>,
@@ -66,7 +70,7 @@
             safely apply the fix.
           </p>
 
-          <h2>Watch: KubePilot in action</h2>
+          <h2 id="watch-kubepilot-in-action">Watch: KubePilot in action</h2>
           <p>
             A short walkthrough of troubleshooting a real cluster with KubePilot, from noisy symptoms
             to an AI-backed diagnosis and a safe fix.
@@ -82,14 +86,14 @@
           </div>
           <p class="video-cap">“KubePilot — Troubleshooting Kubernetes using AI” by <a href="https://www.youtube.com/@BalinderWalia">Balinder Walia</a>. <a href="https://www.youtube.com/watch?v=CsiJWpfncqA">Watch on YouTube →</a></p>
 
-          <h2>Three modes, one incident loop</h2>
+          <h2 id="three-modes-one-incident-loop">Three modes, one incident loop</h2>
           <p>
             KubePilot is built around three modes that match how SREs actually work an incident:
             <strong>ask</strong>, <strong>verify</strong>, <strong>act</strong>.
           </p>
           <div class="grid2">
             <div class="card">
-              <h3>🧠 CoPilot: diagnose</h3>
+              <h3 id="copilot-diagnose">🧠 CoPilot: diagnose</h3>
               <p style="font-size:0.98rem;">AI-assisted troubleshooting. Ask what's broken in plain English, or hit <strong>AI Analyze</strong> on a failing pod.</p>
               <ul style="font-size:0.95rem;">
                 <li>Automated RCA with evidence chains, a confidence score, risk, commands and YAML fixes</li>
@@ -99,7 +103,7 @@
               </ul>
             </div>
             <div class="card">
-              <h3>🔎 Pilot: verify</h3>
+              <h3 id="pilot-verify">🔎 Pilot: verify</h3>
               <p style="font-size:0.98rem;">A Lens/Rancher-style, read-only SRE browser for checking what the AI told you.</p>
               <ul style="font-size:0.95rem;">
                 <li>Deployments, StatefulSets, DaemonSets, Jobs, Services, Ingresses, ConfigMaps, Secrets and PVCs</li>
@@ -110,7 +114,7 @@
             </div>
           </div>
           <div class="card">
-            <h3>🛠️ AutoPilot: remediate</h3>
+            <h3 id="autopilot-remediate">🛠️ AutoPilot: remediate</h3>
             <p style="font-size:0.98rem;">Closed-loop self-healing with real safety rails, so you can trust automation after hours.</p>
             <ul style="font-size:0.95rem;">
               <li>Three modes: <strong>off</strong>, <strong>dry-run</strong> (preview only) and <strong>active</strong></li>
@@ -124,24 +128,24 @@
             <p><strong>The loop:</strong> CoPilot explains, Pilot verifies, AutoPilot remediates. Each mode feeds the next, so there's no copy-pasting pod names between a chatbot, a terminal and a runbook wiki.</p>
           </div>
 
-          <h2>What's new in KubePilot</h2>
+          <h2 id="whats-new-in-kubepilot">What's new in KubePilot</h2>
           <p>Recent releases focused on making the incident loop faster, more trustworthy and easier to reach:</p>
 
-          <h3>Durable RCA history</h3>
+          <h3 id="durable-rca-history">Durable RCA history</h3>
           <p>
             An optional embedded <strong>SQLite</strong> store keeps RCA reports and anomalies across
             restarts, with configurable retention and WAL journaling. It needs no CGO and still ships as a single binary.
             When the same pod crash-loops again next week, the previous root cause is already there.
           </p>
 
-          <h3>Pre-built and custom runbooks</h3>
+          <h3 id="pre-built-and-custom-runbooks">Pre-built and custom runbooks</h3>
           <p>
             Seven opinionated diagnostic workflows ship out of the box. Drop your own YAML runbooks into a
             directory and they hot-reload via fsnotify. A user runbook overrides a built-in one with the same ID,
             so your team's tribal knowledge becomes executable.
           </p>
 
-          <h3>Cluster resource gauges and real node IPs</h3>
+          <h3 id="cluster-resource-gauges-and-real-node-ips">Cluster resource gauges and real node IPs</h3>
           <p>
             Live CPU, memory and storage gauges with a per-StorageClass breakdown. They're Longhorn-aware, so you
             see physical disk usage, not just bound PVC totals. Node views now classify <strong>LAN</strong>,
@@ -149,21 +153,21 @@
             only the k3s overlay IP, which matters when the incident is a networking one.
           </p>
 
-          <h3>Port-forwarding from the UI</h3>
+          <h3 id="port-forwarding-from-the-ui">Port-forwarding from the UI</h3>
           <p>
             Open a tunnel to a pod or service directly from the dashboard and reach it through the
             built-in reverse proxy. Sessions are listed, cancellable and auditable, with no stray
             <code>kubectl port-forward</code> left running in a forgotten terminal.
           </p>
 
-          <h3>Accurate health numbers everywhere</h3>
+          <h3 id="accurate-health-numbers-everywhere">Accurate health numbers everywhere</h3>
           <p>
             Pod counts and health classification now match exactly between the web dashboard, the iOS app
             and the cluster itself. Completed Jobs count as completed, not failing, so the "failing" number
             you act on during an incident is the real one.
           </p>
 
-          <h3>Slack incident cards</h3>
+          <h3 id="slack-incident-cards">Slack incident cards</h3>
           <p>
             Built in and off by default. Set a webhook and a minimum severity, and KubePilot posts
             <em>anomaly detected</em> and <em>RCA finalized</em> cards with summary, confidence and a
@@ -173,43 +177,43 @@
 KUBEPILOT_SLACK_MIN_SEVERITY=high
 KUBEPILOT_NOTIFIER_DASHBOARD_URL=http://your-host:8383</code></pre>
 
-          <h3>Native iOS companion</h3>
+          <h3 id="native-ios-companion">Native iOS companion</h3>
           <p>
             A SwiftUI app talks to the same KubePilot APIs: health cards, pod search, live logs, events and
             RCA reports, plus Face ID, home-screen widgets and Siri/App Intents. You can triage from your
             phone before you reach a laptop.
           </p>
 
-          <h3>MCP for agents</h3>
+          <h3 id="mcp-for-agents">MCP for agents</h3>
           <p>
             A built-in <strong>MCP server</strong> exposes KubePilot to AI agents for multi-cluster
             orchestration and programmatic access, so your own agents get the same diagnostics the dashboard uses.
           </p>
 
-          <h2>How it resolves incidents faster: a worked example</h2>
-          <div class="step-head"><span class="step-num">1</span><h3>Signal</h3></div>
+          <h2 id="how-it-resolves-incidents-faster-a-worked-example">How it resolves incidents faster: a worked example</h2>
+          <div class="step-head"><span class="step-num">1</span><h3 id="signal">Signal</h3></div>
           <p>
             The anomaly detector flags <code>payments-api</code> crash-looping in <code>prod</code>.
             A Slack card arrives with severity <strong>HIGH</strong> and a dashboard link. You open it on your phone.
           </p>
-          <div class="step-head"><span class="step-num">2</span><h3>Diagnose (CoPilot)</h3></div>
+          <div class="step-head"><span class="step-num">2</span><h3 id="diagnose-copilot">Diagnose (CoPilot)</h3></div>
           <p>
             CoPilot has already run RCA: the container exits non-zero on startup because a required
             env var from a recently edited ConfigMap is missing. The report shows the evidence chain (events → logs → config diff)
             and a confidence of 95%.
           </p>
-          <div class="step-head"><span class="step-num">3</span><h3>Verify (Pilot)</h3></div>
+          <div class="step-head"><span class="step-num">3</span><h3 id="verify-pilot">Verify (Pilot)</h3></div>
           <p>
             In Pilot you open the pod workbench, check the previous container logs and the ConfigMap YAML,
             and use the topology view to confirm the blast radius: one Service, two Ingress routes.
           </p>
-          <div class="step-head"><span class="step-num">4</span><h3>Fix (AutoPilot)</h3></div>
+          <div class="step-head"><span class="step-num">4</span><h3 id="fix-autopilot">Fix (AutoPilot)</h3></div>
           <p>
             AutoPilot in <strong>dry-run</strong> previews the remediation. Once you're happy, switch to
             active or apply the suggested YAML fix. Risky actions need CR-code approval. Every
             decision lands in the ledger for the post-incident review.
           </p>
-          <div class="step-head"><span class="step-num">5</span><h3>Remember</h3></div>
+          <div class="step-head"><span class="step-num">5</span><h3 id="remember">Remember</h3></div>
           <p>
             The RCA is stored in SQLite. Next time the pattern shows up, the history is one click away,
             and your custom runbook can encode the fix.
@@ -219,7 +223,7 @@ KUBEPILOT_NOTIFIER_DASHBOARD_URL=http://your-host:8383</code></pre>
             <p><strong>The result:</strong> you don't start triage by gathering context. KubePilot correlates events, node pressure and pod failures for you, and the AI summary gives the next engineer the full picture without a long handoff.</p>
           </div>
 
-          <h2>Safe by default</h2>
+          <h2 id="safe-by-default">Safe by default</h2>
           <ul>
             <li>Optional dashboard auth (basic or bearer token) and strict CORS origins</li>
             <li>Read-only Pilot browsing; kubeconfig and action mutations are gated behind explicit flags</li>
@@ -231,7 +235,7 @@ KUBEPILOT_ENABLE_KUBECONFIG_MUTATIONS=false \
 KUBEPILOT_ENABLE_ACTION_MUTATIONS=false \
 ./dist/kubepilot serve --dashboard-port=8383</code></pre>
 
-          <h2>Get started in minutes</h2>
+          <h2 id="get-started-in-minutes">Get started in minutes</h2>
           <p>Install with Helm, Docker, plain manifests or systemd. The Helm route:</p>
           <pre><code>helm repo add kubepilot https://bwalia.github.io/kubepilot
 helm repo update
@@ -244,24 +248,61 @@ kubectl port-forward svc/kubepilot -n kubepilot 8080:8080
           </p>
 
           <div class="cta">
-            <h3>Stop debugging blind</h3>
+            <h3 id="stop-debugging-blind">Stop debugging blind</h3>
             <p>KubePilot gives you AI root-cause analysis, an SRE browser and policy-gated self-healing on web and iOS. It's open source and runs on your own LLMs.</p>
             <a href="https://github.com/bwalia/kubepilot" class="btn btn-primary">Get KubePilot on GitHub</a>
           </div>
 
         </div>
       </article>
+      <aside class="blog-sidebar" aria-label="Blog sidebar">
+      <nav class="sb-section sb-toc toc-nav" aria-label="On this page">
+        <h2 class="sb-title">On this page</h2>
+        <ul class="toc-list"><li class="toc-l2"><a href="#the-2am-problem">The 2am problem</a></li><li class="toc-l2"><a href="#watch-kubepilot-in-action">Watch: KubePilot in action</a></li><li class="toc-l2"><a href="#three-modes-one-incident-loop">Three modes, one incident loop</a></li><li class="toc-l3"><a href="#copilot-diagnose">🧠 CoPilot: diagnose</a></li><li class="toc-l3"><a href="#pilot-verify">🔎 Pilot: verify</a></li><li class="toc-l3"><a href="#autopilot-remediate">🛠️ AutoPilot: remediate</a></li><li class="toc-l2"><a href="#whats-new-in-kubepilot">What's new in KubePilot</a></li><li class="toc-l3"><a href="#durable-rca-history">Durable RCA history</a></li><li class="toc-l3"><a href="#pre-built-and-custom-runbooks">Pre-built and custom runbooks</a></li><li class="toc-l3"><a href="#cluster-resource-gauges-and-real-node-ips">Cluster resource gauges and real node IPs</a></li><li class="toc-l3"><a href="#port-forwarding-from-the-ui">Port-forwarding from the UI</a></li><li class="toc-l3"><a href="#accurate-health-numbers-everywhere">Accurate health numbers everywhere</a></li><li class="toc-l3"><a href="#slack-incident-cards">Slack incident cards</a></li><li class="toc-l3"><a href="#native-ios-companion">Native iOS companion</a></li><li class="toc-l3"><a href="#mcp-for-agents">MCP for agents</a></li><li class="toc-l2"><a href="#how-it-resolves-incidents-faster-a-worked-example">How it resolves incidents faster: a worked example</a></li><li class="toc-l3"><a href="#signal">Signal</a></li><li class="toc-l3"><a href="#diagnose-copilot">Diagnose (CoPilot)</a></li><li class="toc-l3"><a href="#verify-pilot">Verify (Pilot)</a></li><li class="toc-l3"><a href="#fix-autopilot">Fix (AutoPilot)</a></li><li class="toc-l3"><a href="#remember">Remember</a></li><li class="toc-l2"><a href="#safe-by-default">Safe by default</a></li><li class="toc-l2"><a href="#get-started-in-minutes">Get started in minutes</a></li><li class="toc-l3"><a href="#stop-debugging-blind">Stop debugging blind</a></li></ul>
+      </nav>
+      <nav class="sb-section sb-archive" aria-label="Blog archive">
+        <h2 class="sb-title">Blog archive</h2>
+        <ul class="sb-periods">
+          <li class="sb-row"><span class="sb-k">This week</span><span>Week of 14 Dec 2026</span><span class="sb-count" aria-label="0 posts">0</span></li>
+          <li class="sb-row"><span class="sb-k">This month</span><span>December 2026</span><span class="sb-count" aria-label="0 posts">0</span></li>
+        </ul>
+        <ul class="sb-years"><li class="sb-year is-active">
+            <div class="sb-row">
+              <button type="button" class="sb-toggle" aria-expanded="true" aria-controls="sb-year-2026" aria-label="Show months in 2026"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+              <a href="archive/2026/">2026</a><span class="sb-count" aria-label="2 posts">2</span>
+            </div>
+            <ul class="sb-months" id="sb-year-2026"><li class="sb-row"><a href="archive/2026/11/">November</a><span class="sb-count" aria-label="1 post">1</span></li><li class="sb-row is-active"><a href="archive/2026/10/" aria-current="true">October</a><span class="sb-count" aria-label="1 post">1</span></li></ul>
+          </li><li class="sb-year">
+            <div class="sb-row">
+              <button type="button" class="sb-toggle" aria-expanded="false" aria-controls="sb-year-2025" aria-label="Show months in 2025"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+              <a href="archive/2025/">2025</a><span class="sb-count" aria-label="1 post">1</span>
+            </div>
+            <ul class="sb-months" id="sb-year-2025" hidden><li class="sb-row"><a href="archive/2025/07/">July</a><span class="sb-count" aria-label="1 post">1</span></li></ul>
+          </li></ul>
+      </nav>
+      <nav class="sb-section" aria-label="Recent weeks">
+        <h2 class="sb-title">Recent weeks</h2>
+        <ul><li class="sb-row"><a href="archive/week/2026-11-02/">Week of 2 Nov 2026</a><span class="sb-count" aria-label="1 post">1</span></li><li class="sb-row"><a href="archive/week/2026-10-12/">Week of 12 Oct 2026</a><span class="sb-count" aria-label="1 post">1</span></li><li class="sb-row"><a href="archive/week/2025-07-21/">Week of 21 Jul 2025</a><span class="sb-count" aria-label="1 post">1</span></li></ul>
+      </nav>
+      <div class="sb-section sb-full"><a class="sb-full-link" href="archive/">View full archive &rarr;</a></div>
+      <nav class="sb-section sb-related" aria-label="Related links">
+        <h2 class="sb-title">Related links</h2>
+        <ul><li><a href="kubepilot-ios-app-now-on-the-app-store.html">KubePilot for iPhone and iPad Is Now on the App Store</a><time datetime="2026-11-04">4 Nov 2026</time></li><li><a href="kubeflow-argocd-mlops.html">Kubeflow + Argo CD: Making MLOps Work Like Charm</a><time datetime="2025-07-21">21 Jul 2025</time></li><li class="sb-site"><a href="../index.html#modes">CoPilot, Pilot &amp; AutoPilot modes</a></li><li class="sb-site"><a href="../index.html#features">The full KubePilot feature set</a></li></ul>
+      </nav>
+    </aside>
     </main>
     
     <footer class="footer">
       <div class="wrap">
         KubePilot &copy; 2025&ndash;2026 &middot;
         <a href="./index.html">Blog</a> &middot;
+        <a href="archive/">Archive</a> &middot;
         <a href="../privacy.html">Privacy</a> &middot;
         <a href="https://github.com/bwalia/kubepilot">GitHub</a> &middot;
         Sponsored by <a href="https://www.workstation.co.uk/en" rel="noopener">Workstation</a>
       </div>
     </footer>
     <script src="assets/theme.js"></script>
+    <script src="assets/blog-sidebar.js" defer></script>
   </body>
 </html>

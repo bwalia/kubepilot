@@ -80,7 +80,13 @@ Opsapi posts that are not present locally are pulled into the static site on bui
 | `config.json` | opsapi URL + namespace defaults |
 | `posts/<slug>/meta.json` + `body.html` | source of truth for new posts |
 | `index.html`, `<slug>.html` | **generated** — do not hand-edit |
+| `archive/` | **generated** archive pages: `archive/`, `archive/<yyyy>/`, `archive/<yyyy>/<mm>/`, `archive/week/<yyyy-mm-dd>/` (Monday-start weeks, UTC), paginated as `…/page/<n>/` |
+| `assets/blog-sidebar.js` | sidebar behaviour (TOC scroll + active section, archive year toggles) |
 | `../landing/` | marketing home; Blog nav points here |
+
+## Sidebar
+
+Every generated post gets a right-hand sidebar (stacked below the article on mobile, with an "On this page" block above the body): **On this page** (H2/H3, ids added at build time), **Blog archive** (this week / this month / years → months with counts), **Recent weeks**, **View full archive**, and **Related links** (other posts scored by shared tags ×3 and title words ×1; plus internal pages from `relatedPages` in `config.json` when a keyword matches the post's tags or title). Templates live in `scripts/cms/build-blog.mjs`; pure helpers in `scripts/cms/blog-archive.mjs` (`node --test scripts/cms/blog-archive.test.mjs`). "This week / This month" are relative to the build date; set `BLOG_BUILD_DATE=YYYY-MM-DD` to pin it.
 
 ## Deploy
 
