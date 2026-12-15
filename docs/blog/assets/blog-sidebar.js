@@ -22,6 +22,7 @@
 
   var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var headings = [];
+  var lockUntil = 0;
   var seen = {};
   links.forEach(function (a) {
     var id = decodeURIComponent(a.getAttribute("href").slice(1));
@@ -33,6 +34,9 @@
     a.addEventListener("click", function (e) {
       if (!el) return;
       e.preventDefault();
+      // Keep the clicked item active while the smooth scroll settles (the
+      // last headings may never reach the top band at the end of the page).
+      lockUntil = Date.now() + (reduce ? 150 : 1000);
       el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
       if (history.replaceState) history.replaceState(null, "", "#" + id);
       setActive(id);
@@ -53,6 +57,15 @@
       entries.forEach(function (en) {
         visible[en.target.id] = en.isIntersecting;
       });
+      if (Date.now() < lockUntil) return;
+      // At the very bottom the last headings cannot scroll into the band:
+      // mark the last one that is on screen.
+      var doc = document.documentElement;
+      if (window.innerHeight + window.scrollY >= doc.scrollHeight - 2) {
+        for (var k = headings.length - 1; k >= 0; k--) {
+          if (headings[k].getBoundingClientRect().top < window.innerHeight) return setActive(headings[k].id);
+        }
+      }
       // First heading in document order that is in the reading band wins;
       // otherwise keep the last heading scrolled past.
       for (var i = 0; i < headings.length; i++) {

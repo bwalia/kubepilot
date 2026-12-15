@@ -41,6 +41,9 @@ jobs:
         with:
           node-version: "20"
 
+      - name: Test blog archive helpers
+        run: node --test scripts/cms/blog-archive.test.mjs
+
       - name: Build blog (local posts + opsapi CMS)
         env:
           # Optional repo Variables; scripts/cms/build-blog.mjs has built-in defaults.

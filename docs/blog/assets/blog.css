@@ -534,6 +534,7 @@ a {
 .blog-sidebar .is-active > a,
 .sb-year.is-active > .sb-row > a { color: rgb(var(--p-accent)); font-weight: 600; }
 .blog-sidebar .is-active > .sb-count { color: rgb(var(--p-accent)); border-color: rgb(var(--p-accent) / 0.35); background: rgb(var(--p-accent) / 0.1); }
+.toc-list { list-style: none; }
 .toc-list li { line-height: 1.4; }
 .toc-list a {
   display: block;
@@ -575,6 +576,7 @@ a {
   .sb-toggle { width: 44px; height: 44px; }
   .sb-months { padding-left: 52px; }
   .toc-list a, .sb-related li a { min-height: 44px; display: flex; align-items: center; }
+  .sb-row > a, .sb-full-link { min-height: 44px; display: inline-flex; align-items: center; }
   .chip, .pager a { min-height: 44px; }
 }
 

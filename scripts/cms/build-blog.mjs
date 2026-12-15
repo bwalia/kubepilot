@@ -359,7 +359,11 @@ function renderRelated(p, posts, base) {
         `<li><a href="${base}${esc(r.slug)}.html">${esc(r.title)}</a><time datetime="${esc(r.published_at)}">${esc(formatDate(r.published_at))}</time></li>`,
     ),
     ...pages.map(
-      (pg) => `<li class="sb-site"><a href="${base}${esc(pg.url)}">${esc(pg.title)}</a></li>`,
+      (pg) => {
+        // config URLs are relative to blog/; absolute / rooted URLs are used as-is.
+        const href = /^([a-z]+:|\/)/i.test(pg.url) ? pg.url : `${base}${pg.url}`;
+        return `<li class="sb-site"><a href="${esc(href)}">${esc(pg.title)}</a></li>`;
+      },
     ),
   ];
   return `<nav class="sb-section sb-related" aria-label="Related links">
