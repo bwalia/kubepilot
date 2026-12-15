@@ -37,21 +37,25 @@
         </div>
       </div>
     </header>
-    <main>
-      <article class="wrap article">
+    <main class="blog-layout">
+      <article class="article">
         <a class="back" href="./index.html">&larr; All posts</a>
         <div class="tags"><span class="tag">MLOps</span><span class="tag">GitOps</span><span class="tag">Tutorial</span><span class="tag">Kubernetes</span></div>
         <h1>Kubeflow + Argo CD: Making MLOps Work Like Charm</h1>
         <div class="meta">
           <span>Balinder Walia</span>
           <span>&middot;</span>
-          <span>21 Jul 2025</span>
+          <span><time datetime="2025-07-21">21 Jul 2025</time></span>
           <span>&middot;</span>
           <span>~12 min read</span>
         </div>
         
+        <details class="toc-mobile">
+          <summary>On this page</summary>
+          <nav class="toc-nav" aria-label="On this page"><ul class="toc-list"><li class="toc-l2"><a href="#the-problem-ml-in-production-is-mostly-plumbing">The problem: ML in production is mostly plumbing</a></li><li class="toc-l2"><a href="#what-each-tool-actually-solves">What each tool actually solves</a></li><li class="toc-l3"><a href="#the-ml-platform">The ML platform</a></li><li class="toc-l3"><a href="#the-delivery-engine">The delivery engine</a></li><li class="toc-l2"><a href="#watch-operationalizing-ml-with-kubeflow-gitops">Watch: operationalizing ML with Kubeflow + GitOps</a></li><li class="toc-l2"><a href="#reference-architecture">Reference architecture</a></li><li class="toc-l2"><a href="#deploy-it-step-by-step">Deploy it, step by step</a></li><li class="toc-l3"><a href="#install-argo-cd">Install Argo CD</a></li><li class="toc-l3"><a href="#put-kubeflows-manifests-in-git">Put Kubeflow's manifests in Git</a></li><li class="toc-l3"><a href="#define-kubeflow-as-an-argo-cd-application">Define Kubeflow as an Argo CD Application</a></li><li class="toc-l3"><a href="#adopt-the-app-of-apps-pattern">Adopt the app-of-apps pattern</a></li><li class="toc-l3"><a href="#ship-a-model-the-gitops-way">Ship a model the GitOps way</a></li><li class="toc-l2"><a href="#making-it-run-like-charm">Making it run like charm</a></li><li class="toc-l2"><a href="#keep-watching">Keep watching</a></li><li class="toc-l3"><a href="#troubleshoot-your-ml-platform-with-ai">Troubleshoot your ML platform with AI</a></li></ul></nav>
+        </details>
         <div class="prose">
-<h2>The problem: ML in production is mostly plumbing</h2>
+<h2 id="the-problem-ml-in-production-is-mostly-plumbing">The problem: ML in production is mostly plumbing</h2>
           <p>
             A data scientist gets a model to 0.94 F1 in a notebook. Then reality hits. That notebook
             has to become a repeatable <strong>training pipeline</strong>, the resulting artifact has
@@ -73,11 +77,11 @@
             keep them in sync. Used together, they turn the mess above into a system.
           </p>
 
-          <h2>What each tool actually solves</h2>
+          <h2 id="what-each-tool-actually-solves">What each tool actually solves</h2>
           <div class="grid2">
             <div class="card">
               <span class="pill kf">Kubeflow</span>
-              <h3>The ML platform</h3>
+              <h3 id="the-ml-platform">The ML platform</h3>
               <p style="font-size:0.98rem;">Kubernetes-native machine learning. It answers "how do I run ML workloads?"</p>
               <ul style="font-size:0.95rem;">
                 <li><strong>Pipelines</strong> — DAGs of containerized steps (prep → train → evaluate → register) with lineage.</li>
@@ -89,7 +93,7 @@
             </div>
             <div class="card">
               <span class="pill argo">Argo CD</span>
-              <h3>The delivery engine</h3>
+              <h3 id="the-delivery-engine">The delivery engine</h3>
               <p style="font-size:0.98rem;">Declarative GitOps CD for Kubernetes. It answers "how does anything get deployed — safely?"</p>
               <ul style="font-size:0.95rem;">
                 <li><strong>Git is the source of truth</strong> — the cluster is reconciled to match a repo.</li>
@@ -105,7 +109,7 @@
             <p><strong>The key insight:</strong> Kubeflow is <em>what</em> you run; Argo CD is <em>how</em> it gets there and stays there. Kubeflow itself is just a large set of Kubernetes manifests — which makes it a perfect thing to manage <em>with</em> Argo CD.</p>
           </div>
 
-          <h2>Watch: operationalizing ML with Kubeflow + GitOps</h2>
+          <h2 id="watch-operationalizing-ml-with-kubeflow-gitops">Watch: operationalizing ML with Kubeflow + GitOps</h2>
           <p>
             Before the hands-on, this KubeCon + CloudNativeCon talk is the best 30-minute overview of the
             exact journey this post describes — going from ad-hoc bash scripts to Kubeflow pipelines
@@ -122,7 +126,7 @@
           </div>
           <p class="video-cap">“From Bash Scripts to Kubeflow and GitOps: Our Journey to Operationalizing ML at Scale” — KubeCon + CloudNativeCon (CNCF).</p>
 
-          <h2>Reference architecture</h2>
+          <h2 id="reference-architecture">Reference architecture</h2>
           <p>
             The pattern is a GitOps loop. You never <code>kubectl apply</code> to production by hand.
             You change YAML in Git; Argo CD notices and reconciles the cluster. Kubeflow and every ML
@@ -142,14 +146,14 @@
                                      │        Kubeflow: Pipelines · KServe · Katib · Notebooks
                                      └──────────────  status / health  ──────────────┘</code></pre>
 
-          <h2>Deploy it, step by step</h2>
+          <h2 id="deploy-it-step-by-step">Deploy it, step by step</h2>
           <p>
             The following gets you from an empty cluster to Kubeflow delivered by Argo CD via GitOps.
             You'll need a Kubernetes cluster (v1.29+ recommended for current Kubeflow), <code>kubectl</code>,
             and <code>kustomize</code>.
           </p>
 
-          <div class="step-head"><span class="step-num">1</span><h3>Install Argo CD</h3></div>
+          <div class="step-head"><span class="step-num">1</span><h3 id="install-argo-cd">Install Argo CD</h3></div>
           <p>Argo CD goes in first — it will deploy everything else.</p>
           <pre><span class="code-label">bash</span><code>kubectl create namespace argocd
 kubectl apply -n argocd \
@@ -162,7 +166,7 @@ kubectl -n argocd rollout status deploy/argocd-server</code></pre>
 argocd admin initial-password -n argocd            # prints the password
 argocd login localhost:8080 --username admin --insecure</code></pre>
 
-          <div class="step-head"><span class="step-num">2</span><h3>Put Kubeflow's manifests in Git</h3></div>
+          <div class="step-head"><span class="step-num">2</span><h3 id="put-kubeflows-manifests-in-git">Put Kubeflow's manifests in Git</h3></div>
           <p>
             Fork or vendor the official <a href="https://github.com/kubeflow/manifests">kubeflow/manifests</a>
             repo into your own Git repo. Pin a release tag — never track <code>main</code> for a platform
@@ -178,7 +182,7 @@ argocd login localhost:8080 --username admin --insecure</code></pre>
             <p><strong>Why vendor it?</strong> GitOps means the repo is the source of truth. Pointing Argo CD at someone else's fast-moving <code>main</code> makes your deploys non-reproducible — the exact thing we're trying to eliminate.</p>
           </div>
 
-          <div class="step-head"><span class="step-num">3</span><h3>Define Kubeflow as an Argo CD Application</h3></div>
+          <div class="step-head"><span class="step-num">3</span><h3 id="define-kubeflow-as-an-argo-cd-application">Define Kubeflow as an Argo CD Application</h3></div>
           <p>Now tell Argo CD to reconcile the cluster to your Kubeflow manifests:</p>
           <pre><span class="code-label">kubeflow-app.yaml</span><code>apiVersion: argoproj.io/v1alpha1
 kind: Application
@@ -211,7 +215,7 @@ argocd app wait kubeflow --health</code></pre>
             <p><strong>Expect a couple of retries.</strong> Kubeflow installs CRDs and the custom resources that use them in one shot, so the first sync often partially fails until the CRDs register. <code>ServerSideApply=true</code> plus the <code>retry</code> block above (or Argo CD <em>sync waves</em>) handles this — it's normal, not a bug.</p>
           </div>
 
-          <div class="step-head"><span class="step-num">4</span><h3>Adopt the app-of-apps pattern</h3></div>
+          <div class="step-head"><span class="step-num">4</span><h3 id="adopt-the-app-of-apps-pattern">Adopt the app-of-apps pattern</h3></div>
           <p>
             Rather than manage each piece by hand, create one <strong>root</strong> Application that points
             at your <code>apps/</code> directory. Every child — Kubeflow, your pipelines, model serving,
@@ -234,7 +238,7 @@ spec:
   syncPolicy:
     automated: { prune: true, selfHeal: true }</code></pre>
 
-          <div class="step-head"><span class="step-num">5</span><h3>Ship a model the GitOps way</h3></div>
+          <div class="step-head"><span class="step-num">5</span><h3 id="ship-a-model-the-gitops-way">Ship a model the GitOps way</h3></div>
           <p>
             With the platform live, deploying a model is a pull request. Compile a Kubeflow pipeline,
             commit it, and declare a KServe <code>InferenceService</code> that Argo CD will roll out —
@@ -253,7 +257,7 @@ spec:
       storageUri: gs://my-models/fraud/v7/</code></pre>
           <p>Bump <code>v7</code> to <code>v8</code> in a PR, merge, and Argo CD does the canary rollout. Roll back with <code>git revert</code>. That's the whole point.</p>
 
-          <h2>Making it run like charm</h2>
+          <h2 id="making-it-run-like-charm">Making it run like charm</h2>
           <p>Getting it working is step one. These practices are what keep it boring — in the best way:</p>
           <ul>
             <li><strong>Sync waves for ordering.</strong> Annotate resources with <code>argocd.argoproj.io/sync-wave</code> so CRDs, then controllers, then workloads apply in order.</li>
@@ -269,7 +273,7 @@ spec:
             <p><strong>Where KubePilot fits.</strong> GitOps tells you <em>what</em> is deployed; it doesn't tell you <em>why</em> a Kubeflow pipeline pod is in <code>CrashLoopBackOff</code> at 2am. That's exactly what <a href="../index.html">KubePilot</a> is for — AI root-cause analysis over pod events and logs, cluster-wide health, and safe, dry-run-first remediation for your ML workloads, from the dashboard or your phone.</p>
           </div>
 
-          <h2>Keep watching</h2>
+          <h2 id="keep-watching">Keep watching</h2>
           <p>Hands-on follow-ups from the wider community:</p>
           <ul>
             <li><a href="https://www.youtube.com/watch?v=5iOQcGfcZe4">KubeFlow Pipelines Zero to Hero — a realtime MLOps project</a></li>
@@ -279,24 +283,61 @@ spec:
           </ul>
 
           <div class="cta">
-            <h3>Troubleshoot your ML platform with AI</h3>
+            <h3 id="troubleshoot-your-ml-platform-with-ai">Troubleshoot your ML platform with AI</h3>
             <p>KubePilot brings AI root-cause analysis, dry-run remediation, and Autopilot self-healing to your Kubeflow + Argo CD clusters — on web and iOS.</p>
             <a href="https://github.com/bwalia/kubepilot" class="btn btn-primary">Get KubePilot on GitHub</a>
           </div>
 
         </div>
       </article>
+      <aside class="blog-sidebar" aria-label="Blog sidebar">
+      <nav class="sb-section sb-toc toc-nav" aria-label="On this page">
+        <h2 class="sb-title">On this page</h2>
+        <ul class="toc-list"><li class="toc-l2"><a href="#the-problem-ml-in-production-is-mostly-plumbing">The problem: ML in production is mostly plumbing</a></li><li class="toc-l2"><a href="#what-each-tool-actually-solves">What each tool actually solves</a></li><li class="toc-l3"><a href="#the-ml-platform">The ML platform</a></li><li class="toc-l3"><a href="#the-delivery-engine">The delivery engine</a></li><li class="toc-l2"><a href="#watch-operationalizing-ml-with-kubeflow-gitops">Watch: operationalizing ML with Kubeflow + GitOps</a></li><li class="toc-l2"><a href="#reference-architecture">Reference architecture</a></li><li class="toc-l2"><a href="#deploy-it-step-by-step">Deploy it, step by step</a></li><li class="toc-l3"><a href="#install-argo-cd">Install Argo CD</a></li><li class="toc-l3"><a href="#put-kubeflows-manifests-in-git">Put Kubeflow's manifests in Git</a></li><li class="toc-l3"><a href="#define-kubeflow-as-an-argo-cd-application">Define Kubeflow as an Argo CD Application</a></li><li class="toc-l3"><a href="#adopt-the-app-of-apps-pattern">Adopt the app-of-apps pattern</a></li><li class="toc-l3"><a href="#ship-a-model-the-gitops-way">Ship a model the GitOps way</a></li><li class="toc-l2"><a href="#making-it-run-like-charm">Making it run like charm</a></li><li class="toc-l2"><a href="#keep-watching">Keep watching</a></li><li class="toc-l3"><a href="#troubleshoot-your-ml-platform-with-ai">Troubleshoot your ML platform with AI</a></li></ul>
+      </nav>
+      <nav class="sb-section sb-archive" aria-label="Blog archive">
+        <h2 class="sb-title">Blog archive</h2>
+        <ul class="sb-periods">
+          <li class="sb-row"><span class="sb-k">This week</span><span>Week of 14 Dec 2026</span><span class="sb-count" aria-label="0 posts">0</span></li>
+          <li class="sb-row"><span class="sb-k">This month</span><span>December 2026</span><span class="sb-count" aria-label="0 posts">0</span></li>
+        </ul>
+        <ul class="sb-years"><li class="sb-year">
+            <div class="sb-row">
+              <button type="button" class="sb-toggle" aria-expanded="false" aria-controls="sb-year-2026" aria-label="Show months in 2026"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+              <a href="archive/2026/">2026</a><span class="sb-count" aria-label="2 posts">2</span>
+            </div>
+            <ul class="sb-months" id="sb-year-2026" hidden><li class="sb-row"><a href="archive/2026/11/">November</a><span class="sb-count" aria-label="1 post">1</span></li><li class="sb-row"><a href="archive/2026/10/">October</a><span class="sb-count" aria-label="1 post">1</span></li></ul>
+          </li><li class="sb-year is-active">
+            <div class="sb-row">
+              <button type="button" class="sb-toggle" aria-expanded="true" aria-controls="sb-year-2025" aria-label="Show months in 2025"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+              <a href="archive/2025/">2025</a><span class="sb-count" aria-label="1 post">1</span>
+            </div>
+            <ul class="sb-months" id="sb-year-2025"><li class="sb-row is-active"><a href="archive/2025/07/" aria-current="true">July</a><span class="sb-count" aria-label="1 post">1</span></li></ul>
+          </li></ul>
+      </nav>
+      <nav class="sb-section" aria-label="Recent weeks">
+        <h2 class="sb-title">Recent weeks</h2>
+        <ul><li class="sb-row"><a href="archive/week/2026-11-02/">Week of 2 Nov 2026</a><span class="sb-count" aria-label="1 post">1</span></li><li class="sb-row"><a href="archive/week/2026-10-12/">Week of 12 Oct 2026</a><span class="sb-count" aria-label="1 post">1</span></li><li class="sb-row"><a href="archive/week/2025-07-21/">Week of 21 Jul 2025</a><span class="sb-count" aria-label="1 post">1</span></li></ul>
+      </nav>
+      <div class="sb-section sb-full"><a class="sb-full-link" href="archive/">View full archive &rarr;</a></div>
+      <nav class="sb-section sb-related" aria-label="Related links">
+        <h2 class="sb-title">Related links</h2>
+        <ul><li><a href="kubepilot-ios-app-now-on-the-app-store.html">KubePilot for iPhone and iPad Is Now on the App Store</a><time datetime="2026-11-04">4 Nov 2026</time></li><li><a href="kubepilot-resolve-kubernetes-incidents-faster.html">KubePilot: Resolve Kubernetes Incidents Faster with CoPilot, Pilot and AutoPilot</a><time datetime="2026-10-13">13 Oct 2026</time></li><li class="sb-site"><a href="../index.html#install">Install KubePilot in minutes</a></li></ul>
+      </nav>
+    </aside>
     </main>
     
     <footer class="footer">
       <div class="wrap">
         KubePilot &copy; 2025&ndash;2026 &middot;
         <a href="./index.html">Blog</a> &middot;
+        <a href="archive/">Archive</a> &middot;
         <a href="../privacy.html">Privacy</a> &middot;
         <a href="https://github.com/bwalia/kubepilot">GitHub</a> &middot;
         Sponsored by <a href="https://www.workstation.co.uk/en" rel="noopener">Workstation</a>
       </div>
     </footer>
     <script src="assets/theme.js"></script>
+    <script src="assets/blog-sidebar.js" defer></script>
   </body>
 </html>

@@ -63,6 +63,8 @@ jobs:
             cp "$f" "_site/blog/$base"
           done
           cp -R docs/blog/assets/. _site/blog/assets/
+          # Generated archive pages (all / year / month / week, paginated).
+          [ -d docs/blog/archive ] && cp -R docs/blog/archive _site/blog/archive
           cp docs/screenshots/*.svg _site/screenshots/ 2>/dev/null || true
           cp docs/screenshots/README.md _site/screenshots/ 2>/dev/null || true
 
