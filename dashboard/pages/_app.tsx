@@ -8,7 +8,10 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { NamespaceProvider } from "@/lib/useNamespace";
 import { ClusterProvider, useCluster } from "@/lib/useCluster";
 import { Footer } from "@/components/Footer";
+import { installFetchLoginRedirect } from "@/lib/authRedirect";
 import "../styles/globals.css";
+
+installFetchLoginRedirect();
 
 const queryClient = new QueryClient({
   defaultOptions: {

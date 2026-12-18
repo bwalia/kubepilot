@@ -128,6 +128,20 @@ export function CommandPalette() {
     queryFn: () => listDeployments(""),
     enabled,
   });
+  // Who is signed in with OpsAPI; 404/401 (other auth modes) = no "Sign out".
+  const session = useQuery({
+    queryKey: ["auth-session"],
+    queryFn: async () => {
+      const res = await fetch("/auth/session", { headers: { Accept: "application/json" } });
+      if (!res.ok) return null;
+      const body = (await res.json()) as { authenticated?: boolean; email?: string };
+      return body.authenticated && body.email ? body.email : null;
+    },
+    enabled,
+    staleTime: 5 * 60_000,
+    refetchInterval: false,
+  });
+  const signedInAs = session.data ?? null;
   const loading =
     pods.isLoading || nodes.isLoading || namespaces.isLoading || deployments.isLoading;
 
@@ -153,6 +167,8 @@ export function CommandPalette() {
       { title: "Ask AI", subtitle: "Describe a problem in plain English", run: () => { setOpen(false); void router.push("/"); } },
       { title: "AutoPilot", subtitle: "Automated remediation decisions", run: () => { setOpen(false); void router.push("/autopilot"); } },
       { title: "Telemetry", subtitle: "OpenTelemetry metrics, logs, traces", run: () => { setOpen(false); void router.push("/otel"); } },
+      // Only does anything with "Login with OpsAPI"; elsewhere /auth/logout is a 404.
+      ...(signedInAs ? [{ title: "Sign out", subtitle: `Signed in as ${signedInAs}`, run: () => { window.location.assign("/auth/logout"); } }] : []),
     ];
     for (const p of PAGES) {
       out.push({ kind: "page", id: `page:${p.title}`, title: p.title, subtitle: p.subtitle, run: p.run });
@@ -243,7 +259,7 @@ export function CommandPalette() {
     // `go` is stable enough for this memo: it only closes over router, and a
     // route change re-renders anyway.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [query, pods.data, nodes.data, namespaces.data, deployments.data, router.pathname]);
+  }, [query, pods.data, nodes.data, namespaces.data, deployments.data, router.pathname, signedInAs]);
 
   // Group while preserving rank: a group appears where its best hit ranked.
   const grouped = useMemo(() => {
