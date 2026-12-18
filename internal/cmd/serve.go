@@ -50,6 +50,11 @@ func newServeCmd() *cobra.Command {
 	cmd.Flags().String("dashboard-auth-token", "", "Bearer token for dashboard/API auth (optional if username/password is set)")
 	cmd.Flags().String("dashboard-auth-username", "", "Basic auth username for dashboard/API auth")
 	cmd.Flags().String("dashboard-auth-password", "", "Basic auth password for dashboard/API auth")
+	cmd.Flags().String("dashboard-auth-opsapi-url", "", "Enable \"Login with OpsAPI\": OpsAPI base URL, e.g. https://opsapi.workstation.co.uk")
+	cmd.Flags().String("dashboard-auth-public-url", "", "This dashboard's public origin, e.g. https://kubepilot.example.com (OpsAPI must trust it)")
+	cmd.Flags().String("dashboard-auth-allowed-emails", "", "Comma-separated OpsAPI account emails allowed to sign in (required with OpsAPI login)")
+	cmd.Flags().String("dashboard-auth-session-secret", "", "Key that signs dashboard session cookies (empty = random per process; restarts sign everyone out)")
+	cmd.Flags().Duration("dashboard-auth-session-ttl", 12*time.Hour, "How long an OpsAPI sign-in lasts")
 	cmd.Flags().Bool("enable-kubeconfig-mutations", false, "Enable kubeconfig mutation endpoints (upload/switch/add)")
 	cmd.Flags().Bool("enable-action-mutations", false, "Enable action mutation endpoints (execute-action/remediate)")
 	cmd.Flags().String("cors-allowed-origins", "http://localhost:8383,http://127.0.0.1:8383", "Comma-separated CORS allowed origins")
@@ -109,6 +114,11 @@ func newServeCmd() *cobra.Command {
 	_ = viper.BindPFlag("dashboard_auth_token", cmd.Flags().Lookup("dashboard-auth-token"))
 	_ = viper.BindPFlag("dashboard_auth_username", cmd.Flags().Lookup("dashboard-auth-username"))
 	_ = viper.BindPFlag("dashboard_auth_password", cmd.Flags().Lookup("dashboard-auth-password"))
+	_ = viper.BindPFlag("dashboard_auth_opsapi_url", cmd.Flags().Lookup("dashboard-auth-opsapi-url"))
+	_ = viper.BindPFlag("dashboard_auth_public_url", cmd.Flags().Lookup("dashboard-auth-public-url"))
+	_ = viper.BindPFlag("dashboard_auth_allowed_emails", cmd.Flags().Lookup("dashboard-auth-allowed-emails"))
+	_ = viper.BindPFlag("dashboard_auth_session_secret", cmd.Flags().Lookup("dashboard-auth-session-secret"))
+	_ = viper.BindPFlag("dashboard_auth_session_ttl", cmd.Flags().Lookup("dashboard-auth-session-ttl"))
 	_ = viper.BindPFlag("enable_kubeconfig_mutations", cmd.Flags().Lookup("enable-kubeconfig-mutations"))
 	_ = viper.BindPFlag("enable_action_mutations", cmd.Flags().Lookup("enable-action-mutations"))
 	_ = viper.BindPFlag("cors_allowed_origins", cmd.Flags().Lookup("cors-allowed-origins"))
@@ -372,37 +382,44 @@ func runServe(cmd *cobra.Command, _ []string) error {
 	}()
 
 	// Start dashboard server.
-	authEnabled := viper.GetBool("dashboard_auth_enabled")
-	authToken := strings.TrimSpace(viper.GetString("dashboard_auth_token"))
-	authUsername := strings.TrimSpace(viper.GetString("dashboard_auth_username"))
-	authPassword := strings.TrimSpace(viper.GetString("dashboard_auth_password"))
-	if authEnabled {
-		hasBearer := authToken != ""
-		hasBasic := authUsername != "" && authPassword != ""
-		if !hasBearer && !hasBasic {
-			return fmt.Errorf("dashboard auth is enabled but no credentials were configured; set dashboard_auth_token or dashboard_auth_username+dashboard_auth_password")
+	authCfg := dashboard.AuthConfig{
+		Enabled:            viper.GetBool("dashboard_auth_enabled"),
+		Token:              strings.TrimSpace(viper.GetString("dashboard_auth_token")),
+		Username:           strings.TrimSpace(viper.GetString("dashboard_auth_username")),
+		Password:           strings.TrimSpace(viper.GetString("dashboard_auth_password")),
+		MetricsRequireAuth: viper.GetBool("metrics_require_auth"),
+		IngestToken:        strings.TrimSpace(viper.GetString("otel_ingest_token")),
+		OpsAPI: dashboard.OpsAPIAuthConfig{
+			URL:           strings.TrimSpace(viper.GetString("dashboard_auth_opsapi_url")),
+			PublicURL:     strings.TrimSpace(viper.GetString("dashboard_auth_public_url")),
+			AllowedEmails: parseCSV(viper.GetString("dashboard_auth_allowed_emails")),
+			SessionSecret: viper.GetString("dashboard_auth_session_secret"),
+			SessionTTL:    viper.GetDuration("dashboard_auth_session_ttl"),
+		},
+	}
+	if err := dashboard.ValidateAuthConfig(authCfg); err != nil {
+		return err
+	}
+	if authCfg.Enabled && authCfg.OpsAPI.Enabled() {
+		log.Sugar().Infof("Dashboard sign-in: OpsAPI at %s for %d allowed account(s)",
+			authCfg.OpsAPI.URL, len(authCfg.OpsAPI.AllowedEmails))
+		if strings.TrimSpace(authCfg.OpsAPI.SessionSecret) == "" {
+			log.Warn("dashboard_auth_session_secret is not set: sessions end whenever KubePilot restarts")
 		}
 	}
 
 	dashServer := dashboard.NewServer(dashboard.Config{
-		Port:           viper.GetInt("dashboard_port"),
-		AIEngine:       aiEngine,
-		Scheduler:      scheduler,
-		K8sClient:      k8sClient,
-		RCAStore:       rcaStore,
-		Watcher:        watcher,
-		RunbookEngine:  runbookEngine,
-		Autopilot:      autopilotCtl,
-		OTELAutopilot:  otelCtl,
-		KubeconfigPath: kubeconfigPath,
-		Auth: dashboard.AuthConfig{
-			Enabled:            authEnabled,
-			Token:              authToken,
-			Username:           authUsername,
-			Password:           authPassword,
-			MetricsRequireAuth: viper.GetBool("metrics_require_auth"),
-			IngestToken:        strings.TrimSpace(viper.GetString("otel_ingest_token")),
-		},
+		Port:                              viper.GetInt("dashboard_port"),
+		AIEngine:                          aiEngine,
+		Scheduler:                         scheduler,
+		K8sClient:                         k8sClient,
+		RCAStore:                          rcaStore,
+		Watcher:                           watcher,
+		RunbookEngine:                     runbookEngine,
+		Autopilot:                         autopilotCtl,
+		OTELAutopilot:                     otelCtl,
+		KubeconfigPath:                    kubeconfigPath,
+		Auth:                              authCfg,
 		EnableKubeconfigMutationEndpoints: viper.GetBool("enable_kubeconfig_mutations"),
 		EnableActionMutationEndpoints:     viper.GetBool("enable_action_mutations"),
 		AllowedCORSOrigins:                parseCSV(viper.GetString("cors_allowed_origins")),

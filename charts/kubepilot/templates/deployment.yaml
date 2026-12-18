@@ -124,6 +124,23 @@ spec:
                   name: {{ $authSecret }}
                   key: ingestToken
                   optional: true
+            {{- with .Values.kubepilot.auth.opsapi }}
+            {{- if .url }}
+            # "Login with OpsAPI" (docs/KUBERNETES_DASHBOARD.md).
+            - name: KUBEPILOT_DASHBOARD_AUTH_OPSAPI_URL
+              value: {{ .url | quote }}
+            - name: KUBEPILOT_DASHBOARD_AUTH_PUBLIC_URL
+              value: {{ required "kubepilot.auth.opsapi.publicURL is required with kubepilot.auth.opsapi.url" .publicURL | quote }}
+            - name: KUBEPILOT_DASHBOARD_AUTH_ALLOWED_EMAILS
+              value: {{ required "kubepilot.auth.opsapi.allowedEmails is required with kubepilot.auth.opsapi.url" .allowedEmails | quote }}
+            {{- end }}
+            {{- end }}
+            - name: KUBEPILOT_DASHBOARD_AUTH_SESSION_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $authSecret }}
+                  key: sessionSecret
+                  optional: true
             {{- end }}
           ports:
             - name: dashboard

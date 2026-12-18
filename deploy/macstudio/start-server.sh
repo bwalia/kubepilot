@@ -24,8 +24,16 @@ set +a
 : "${KUBEPILOT_DASHBOARD_AUTH_ENABLED:=true}"
 : "${KUBEPILOT_DASHBOARD_AUTH_USERNAME:=admin}"
 
-if [ -z "${KUBEPILOT_DASHBOARD_AUTH_PASSWORD:-}" ] && [ "${KUBEPILOT_DASHBOARD_AUTH_ENABLED}" = "true" ]; then
-  echo "kubepilot: KUBEPILOT_DASHBOARD_AUTH_PASSWORD is unset — create $DEST/secrets.env" >&2
+# "Login with OpsAPI" needs an allowlist (secrets.env). Without one, stay on
+# Basic auth rather than refuse to start.
+if [ -n "${KUBEPILOT_DASHBOARD_AUTH_OPSAPI_URL:-}" ] && [ -z "${KUBEPILOT_DASHBOARD_AUTH_ALLOWED_EMAILS:-}" ]; then
+  echo "kubepilot: OpsAPI login is off — set KUBEPILOT_DASHBOARD_AUTH_ALLOWED_EMAILS in $DEST/secrets.env" >&2
+  unset KUBEPILOT_DASHBOARD_AUTH_OPSAPI_URL
+fi
+
+if [ -z "${KUBEPILOT_DASHBOARD_AUTH_PASSWORD:-}" ] && [ -z "${KUBEPILOT_DASHBOARD_AUTH_OPSAPI_URL:-}" ] \
+  && [ "${KUBEPILOT_DASHBOARD_AUTH_ENABLED}" = "true" ]; then
+  echo "kubepilot: no dashboard login configured — set KUBEPILOT_DASHBOARD_AUTH_PASSWORD or OpsAPI login in $DEST/secrets.env" >&2
   exit 1
 fi
 

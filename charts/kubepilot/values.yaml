@@ -104,6 +104,16 @@ kubepilot:
     # dashboard credentials. Without it, ingest needs the dashboard token.
     ingestToken: ""
 
+    # "Login with OpsAPI": the browser gets a sign-in page (OpsAPI accounts)
+    # instead of the Basic-auth prompt. Basic/Bearer above still work for API
+    # clients. OpsAPI must trust publicURL. allowedEmails is required: any
+    # OpsAPI account could sign in otherwise. Put a "sessionSecret" key in the
+    # auth Secret (openssl rand -hex 32), or every restart signs people out.
+    opsapi:
+      url: ""            # e.g. https://opsapi.workstation.co.uk
+      publicURL: ""      # e.g. https://kubepilot.example.com
+      allowedEmails: ""  # comma-separated
+
   # Enable action mutation endpoints (execute-action / remediate / port-forward
   # start+stop). Required for the dashboard's port-forwarding feature.
   enableActionMutations: false

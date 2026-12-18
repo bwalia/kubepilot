@@ -5,6 +5,7 @@
  */
 import axios from "axios";
 import { CLUSTER_HEADER, getSelectedCluster, setSelectedCluster } from "@/lib/clusterSelection";
+import { LOGIN_HEADER, redirectToLogin } from "@/lib/authRedirect";
 
 const BASE = "/api/v1";
 
@@ -23,6 +24,10 @@ http.interceptors.request.use((config) => {
 http.interceptors.response.use(undefined, (err) => {
   if (err?.response?.status === 409 && err.config?.headers?.get?.(CLUSTER_HEADER)) {
     setSelectedCluster("");
+  }
+  // Signed out (OpsAPI login): go to the sign-in page.
+  if (err?.response?.status === 401) {
+    redirectToLogin(err.response.headers?.[LOGIN_HEADER]);
   }
   return Promise.reject(err);
 });
