@@ -16,8 +16,18 @@ package dashboard
 // key), lets in only an active account whose email is on the allowlist, and
 // then issues its own HMAC-signed session cookie. The OpsAPI token is not kept.
 //
-// The allowlist is required: OpsAPI accounts can be self-registered, and this
-// dashboard can see (and, when enabled, change) whole clusters.
+// Who may sign in is an allowlist with three kinds of entry; matching any one
+// is enough:
+//   - AllowedEmails:     specific people.
+//   - AllowedNamespaces: a group — active members of an active OpsAPI
+//                        namespace (team), managed in the OpsAPI admin UI.
+//   - AllowedRoles:      OpsAPI's global roles, e.g. "administrative".
+//
+// At least one entry is required: OpsAPI accounts can be self-registered, and
+// this dashboard can see (and, when enabled, change) whole clusters. The
+// session records which entry let the person in; removing that entry from the
+// config ends the session. Removing someone from a namespace or role in OpsAPI
+// takes effect at their next sign-in (at most SessionTTL later).
 
 import (
 	"context"
@@ -54,8 +64,13 @@ type OpsAPIAuthConfig struct {
 	// PASSWORD_RESET_ALLOWED_ORIGINS or CORS allow-list), and only hands the
 	// token back to it.
 	PublicURL string
-	// AllowedEmails may sign in (case-insensitive). Required.
+	// AllowedEmails may sign in (case-insensitive).
 	AllowedEmails []string
+	// AllowedNamespaces: active members of these OpsAPI namespaces (slugs,
+	// case-insensitive) may sign in.
+	AllowedNamespaces []string
+	// AllowedRoles: holders of these OpsAPI global roles may sign in.
+	AllowedRoles []string
 	// SessionSecret signs session cookies. Empty = a random key per process,
 	// so every restart signs everyone out.
 	SessionSecret string
@@ -76,13 +91,13 @@ func (c OpsAPIAuthConfig) Validate() error {
 			return fmt.Errorf("opsapi login: %s %q must be an absolute http(s) URL", name, raw)
 		}
 	}
-	if len(normalizeEmails(c.AllowedEmails)) == 0 {
-		return errors.New("opsapi login: set at least one allowed email; any OpsAPI account could sign in otherwise")
+	if len(normalizeSet(c.AllowedEmails))+len(normalizeSet(c.AllowedNamespaces))+len(normalizeSet(c.AllowedRoles)) == 0 {
+		return errors.New("opsapi login: set allowed emails, namespaces or roles; any OpsAPI account could sign in otherwise")
 	}
 	return nil
 }
 
-func normalizeEmails(in []string) map[string]bool {
+func normalizeSet(in []string) map[string]bool {
 	out := map[string]bool{}
 	for _, e := range in {
 		e = strings.ToLower(strings.TrimSpace(e))
@@ -97,7 +112,9 @@ type opsapiAuth struct {
 	base      string // OpsAPI, no trailing slash
 	public    string // our origin, no trailing slash
 	secure    bool   // set Secure on cookies
-	allowed   map[string]bool
+	emails    map[string]bool
+	groups    map[string]bool // OpsAPI namespace slugs
+	roles     map[string]bool // OpsAPI global role names
 	key       []byte
 	ttl       time.Duration
 	client    *http.Client
@@ -129,7 +146,9 @@ func newOpsAPIAuth(cfg OpsAPIAuthConfig) (*opsapiAuth, error) {
 		base:      strings.TrimRight(strings.TrimSpace(cfg.URL), "/"),
 		public:    public,
 		secure:    strings.HasPrefix(public, "https://"),
-		allowed:   normalizeEmails(cfg.AllowedEmails),
+		emails:    normalizeSet(cfg.AllowedEmails),
+		groups:    normalizeSet(cfg.AllowedNamespaces),
+		roles:     normalizeSet(cfg.AllowedRoles),
 		key:       key,
 		ttl:       ttl,
 		client:    client,
@@ -138,7 +157,10 @@ func newOpsAPIAuth(cfg OpsAPIAuthConfig) (*opsapiAuth, error) {
 	}, nil
 }
 
-// ── Session cookie: base64(email|expiry) "." hex(HMAC-SHA256) ───────────────
+// ── Session cookie: base64(email|expiry|grant) "." hex(HMAC-SHA256) ─────────
+//
+// grant is the allowlist entry that let the person in: "email",
+// "namespace:<slug>" or "role:<name>".
 
 func (a *opsapiAuth) sign(payload string) string {
 	m := hmac.New(sha256.New, a.key)
@@ -146,8 +168,8 @@ func (a *opsapiAuth) sign(payload string) string {
 	return hex.EncodeToString(m.Sum(nil))
 }
 
-func (a *opsapiAuth) newSession(email string) string {
-	payload := email + "|" + strconv.FormatInt(a.now().Add(a.ttl).Unix(), 10)
+func (a *opsapiAuth) newSession(email, grant string) string {
+	payload := email + "|" + strconv.FormatInt(a.now().Add(a.ttl).Unix(), 10) + "|" + grant
 	return base64.RawURLEncoding.EncodeToString([]byte(payload)) + "." + a.sign(payload)
 }
 
@@ -169,19 +191,53 @@ func (a *opsapiAuth) sessionEmail(r *http.Request) string {
 	if !hmac.Equal([]byte(mac), []byte(a.sign(payload))) {
 		return ""
 	}
-	email, exp, ok := strings.Cut(payload, "|")
-	if !ok {
+	parts := strings.SplitN(payload, "|", 3)
+	if len(parts) != 3 {
 		return ""
 	}
+	email, exp, grant := parts[0], parts[1], parts[2]
 	expUnix, err := strconv.ParseInt(exp, 10, 64)
 	if err != nil || a.now().Unix() >= expUnix {
 		return ""
 	}
-	// Taking someone off the allowlist ends their session at the next restart.
-	if !a.allowed[email] {
+	// Removing the entry that let someone in ends their session (the config
+	// is read at startup, so: at the next restart).
+	if !a.grantStillAllowed(email, grant) {
 		return ""
 	}
 	return email
+}
+
+func (a *opsapiAuth) grantStillAllowed(email, grant string) bool {
+	kind, value, _ := strings.Cut(grant, ":")
+	switch kind {
+	case "email":
+		return a.emails[email]
+	case "namespace":
+		return a.groups[value]
+	case "role":
+		return a.roles[value]
+	}
+	return false
+}
+
+// grantFor returns the allowlist entry that admits this OpsAPI identity, or "".
+// Specific people first, so their session survives a group being removed.
+func (a *opsapiAuth) grantFor(id opsapiIdentity) string {
+	if a.emails[id.Email] {
+		return "email"
+	}
+	for _, ns := range id.Namespaces {
+		if a.groups[ns] {
+			return "namespace:" + ns
+		}
+	}
+	for _, r := range id.Roles {
+		if a.roles[r] {
+			return "role:" + r
+		}
+	}
+	return ""
 }
 
 func (a *opsapiAuth) setCookie(w http.ResponseWriter, name, value string, maxAge time.Duration) {
@@ -320,43 +376,79 @@ type opsapiMe struct {
 	User struct {
 		Email  string `json:"email"`
 		Active *bool  `json:"active"`
+		Roles  []struct {
+			RoleName string `json:"role_name"`
+			Name     string `json:"name"`
+		} `json:"roles"`
 	} `json:"user"`
+	// OpsAPI lists only namespaces the user is an active member of, and only
+	// active ones; status is checked again here in case that ever changes.
+	Namespaces []struct {
+		Slug         string `json:"slug"`
+		Status       string `json:"status"`
+		MemberStatus string `json:"member_status"`
+	} `json:"namespaces"`
 }
+
+// opsapiIdentity is what /auth/me says about a token, normalized.
+type opsapiIdentity struct {
+	Email      string
+	Namespaces []string
+	Roles      []string
+}
+
+func activeOrEmpty(s string) bool { return s == "" || strings.EqualFold(s, "active") }
 
 var errNotAuthenticated = errors.New("opsapi did not accept the token")
 
 // whoAmI asks OpsAPI whose token this is.
-func (a *opsapiAuth) whoAmI(ctx context.Context, token string) (string, error) {
+func (a *opsapiAuth) whoAmI(ctx context.Context, token string) (opsapiIdentity, error) {
+	var id opsapiIdentity
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, a.base+"/auth/me", nil)
 	if err != nil {
-		return "", err
+		return id, err
 	}
 	req.Header.Set("Authorization", "Bearer "+token)
 	req.Header.Set("Accept", "application/json")
 	resp, err := a.client.Do(req)
 	if err != nil {
-		return "", fmt.Errorf("calling OpsAPI: %w", err)
+		return id, fmt.Errorf("calling OpsAPI: %w", err)
 	}
 	defer resp.Body.Close()
 	body, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
 	if resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden {
-		return "", errNotAuthenticated
+		return id, errNotAuthenticated
 	}
 	if resp.StatusCode != http.StatusOK {
-		return "", fmt.Errorf("OpsAPI /auth/me returned HTTP %d", resp.StatusCode)
+		return id, fmt.Errorf("OpsAPI /auth/me returned HTTP %d", resp.StatusCode)
 	}
 	var me opsapiMe
 	if err := json.Unmarshal(body, &me); err != nil {
-		return "", fmt.Errorf("reading OpsAPI /auth/me: %w", err)
+		return id, fmt.Errorf("reading OpsAPI /auth/me: %w", err)
 	}
 	if me.User.Active != nil && !*me.User.Active {
-		return "", errNotAuthenticated
+		return id, errNotAuthenticated
 	}
-	email := strings.ToLower(strings.TrimSpace(me.User.Email))
-	if email == "" {
-		return "", errors.New("OpsAPI /auth/me returned no email")
+	id.Email = strings.ToLower(strings.TrimSpace(me.User.Email))
+	if id.Email == "" {
+		return id, errors.New("OpsAPI /auth/me returned no email")
 	}
-	return email, nil
+	for _, ns := range me.Namespaces {
+		slug := strings.ToLower(strings.TrimSpace(ns.Slug))
+		if slug != "" && activeOrEmpty(ns.Status) && activeOrEmpty(ns.MemberStatus) {
+			id.Namespaces = append(id.Namespaces, slug)
+		}
+	}
+	for _, r := range me.User.Roles {
+		name := r.RoleName
+		if name == "" {
+			name = r.Name
+		}
+		if name = strings.ToLower(strings.TrimSpace(name)); name != "" {
+			id.Roles = append(id.Roles, name)
+		}
+	}
+	return id, nil
 }
 
 func (a *opsapiAuth) handleCallback(w http.ResponseWriter, r *http.Request) {
@@ -369,7 +461,7 @@ func (a *opsapiAuth) handleCallback(w http.ResponseWriter, r *http.Request) {
 		a.handleLoginPage(w, withNext(r, next), "That sign-in link has expired or was not started here. Please sign in again.")
 		return
 	}
-	email, err := a.whoAmI(r.Context(), token)
+	id, err := a.whoAmI(r.Context(), token)
 	if err != nil {
 		msg := "OpsAPI could not be reached to confirm your sign-in. Please try again."
 		if errors.Is(err, errNotAuthenticated) {
@@ -378,11 +470,12 @@ func (a *opsapiAuth) handleCallback(w http.ResponseWriter, r *http.Request) {
 		a.handleLoginPage(w, withNext(r, next), msg)
 		return
 	}
-	if !a.allowed[email] {
-		a.handleLoginPage(w, withNext(r, next), email+" is signed in to OpsAPI but is not allowed to use this KubePilot dashboard.")
+	grant := a.grantFor(id)
+	if grant == "" {
+		a.handleLoginPage(w, withNext(r, next), id.Email+" is signed in to OpsAPI but is not allowed to use this KubePilot dashboard.")
 		return
 	}
-	a.setCookie(w, sessionCookieName, a.newSession(email), a.ttl)
+	a.setCookie(w, sessionCookieName, a.newSession(id.Email, grant), a.ttl)
 	http.Redirect(w, r, next, http.StatusFound)
 }
 

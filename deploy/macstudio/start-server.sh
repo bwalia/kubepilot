@@ -24,10 +24,11 @@ set +a
 : "${KUBEPILOT_DASHBOARD_AUTH_ENABLED:=true}"
 : "${KUBEPILOT_DASHBOARD_AUTH_USERNAME:=admin}"
 
-# "Login with OpsAPI" needs an allowlist (secrets.env). Without one, stay on
-# Basic auth rather than refuse to start.
-if [ -n "${KUBEPILOT_DASHBOARD_AUTH_OPSAPI_URL:-}" ] && [ -z "${KUBEPILOT_DASHBOARD_AUTH_ALLOWED_EMAILS:-}" ]; then
-  echo "kubepilot: OpsAPI login is off — set KUBEPILOT_DASHBOARD_AUTH_ALLOWED_EMAILS in $DEST/secrets.env" >&2
+# "Login with OpsAPI" needs an allowlist: emails (people), namespaces (groups)
+# or roles. Without one, stay on Basic auth rather than refuse to start.
+if [ -n "${KUBEPILOT_DASHBOARD_AUTH_OPSAPI_URL:-}" ] && [ -z "${KUBEPILOT_DASHBOARD_AUTH_ALLOWED_EMAILS:-}" ] \
+  && [ -z "${KUBEPILOT_DASHBOARD_AUTH_ALLOWED_NAMESPACES:-}" ] && [ -z "${KUBEPILOT_DASHBOARD_AUTH_ALLOWED_ROLES:-}" ]; then
+  echo "kubepilot: OpsAPI login is off — set KUBEPILOT_DASHBOARD_AUTH_ALLOWED_EMAILS, _NAMESPACES or _ROLES in $DEST/secrets.env" >&2
   unset KUBEPILOT_DASHBOARD_AUTH_OPSAPI_URL
 fi
 

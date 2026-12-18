@@ -106,13 +106,17 @@ kubepilot:
 
     # "Login with OpsAPI": the browser gets a sign-in page (OpsAPI accounts)
     # instead of the Basic-auth prompt. Basic/Bearer above still work for API
-    # clients. OpsAPI must trust publicURL. allowedEmails is required: any
-    # OpsAPI account could sign in otherwise. Put a "sessionSecret" key in the
+    # clients. OpsAPI must trust publicURL. Who may sign in (any match; at
+    # least one is required, or any OpsAPI account could): allowedEmails
+    # (people), allowedNamespaces (a group: active members of an OpsAPI
+    # namespace), allowedRoles (OpsAPI global roles). Put a "sessionSecret" key in the
     # auth Secret (openssl rand -hex 32), or every restart signs people out.
     opsapi:
       url: ""            # e.g. https://opsapi.workstation.co.uk
       publicURL: ""      # e.g. https://kubepilot.example.com
-      allowedEmails: ""  # comma-separated
+      allowedEmails: ""      # comma-separated
+      allowedNamespaces: ""  # comma-separated OpsAPI namespace slugs
+      allowedRoles: ""       # comma-separated, e.g. administrative
 
   # Enable action mutation endpoints (execute-action / remediate / port-forward
   # start+stop). Required for the dashboard's port-forwarding feature.

@@ -52,7 +52,9 @@ func newServeCmd() *cobra.Command {
 	cmd.Flags().String("dashboard-auth-password", "", "Basic auth password for dashboard/API auth")
 	cmd.Flags().String("dashboard-auth-opsapi-url", "", "Enable \"Login with OpsAPI\": OpsAPI base URL, e.g. https://opsapi.workstation.co.uk")
 	cmd.Flags().String("dashboard-auth-public-url", "", "This dashboard's public origin, e.g. https://kubepilot.example.com (OpsAPI must trust it)")
-	cmd.Flags().String("dashboard-auth-allowed-emails", "", "Comma-separated OpsAPI account emails allowed to sign in (required with OpsAPI login)")
+	cmd.Flags().String("dashboard-auth-allowed-emails", "", "Comma-separated OpsAPI account emails allowed to sign in (specific people)")
+	cmd.Flags().String("dashboard-auth-allowed-namespaces", "", "Comma-separated OpsAPI namespace slugs whose active members may sign in (a group)")
+	cmd.Flags().String("dashboard-auth-allowed-roles", "", "Comma-separated OpsAPI global roles whose holders may sign in, e.g. administrative")
 	cmd.Flags().String("dashboard-auth-session-secret", "", "Key that signs dashboard session cookies (empty = random per process; restarts sign everyone out)")
 	cmd.Flags().Duration("dashboard-auth-session-ttl", 12*time.Hour, "How long an OpsAPI sign-in lasts")
 	cmd.Flags().Bool("enable-kubeconfig-mutations", false, "Enable kubeconfig mutation endpoints (upload/switch/add)")
@@ -117,6 +119,8 @@ func newServeCmd() *cobra.Command {
 	_ = viper.BindPFlag("dashboard_auth_opsapi_url", cmd.Flags().Lookup("dashboard-auth-opsapi-url"))
 	_ = viper.BindPFlag("dashboard_auth_public_url", cmd.Flags().Lookup("dashboard-auth-public-url"))
 	_ = viper.BindPFlag("dashboard_auth_allowed_emails", cmd.Flags().Lookup("dashboard-auth-allowed-emails"))
+	_ = viper.BindPFlag("dashboard_auth_allowed_namespaces", cmd.Flags().Lookup("dashboard-auth-allowed-namespaces"))
+	_ = viper.BindPFlag("dashboard_auth_allowed_roles", cmd.Flags().Lookup("dashboard-auth-allowed-roles"))
 	_ = viper.BindPFlag("dashboard_auth_session_secret", cmd.Flags().Lookup("dashboard-auth-session-secret"))
 	_ = viper.BindPFlag("dashboard_auth_session_ttl", cmd.Flags().Lookup("dashboard-auth-session-ttl"))
 	_ = viper.BindPFlag("enable_kubeconfig_mutations", cmd.Flags().Lookup("enable-kubeconfig-mutations"))
@@ -390,19 +394,21 @@ func runServe(cmd *cobra.Command, _ []string) error {
 		MetricsRequireAuth: viper.GetBool("metrics_require_auth"),
 		IngestToken:        strings.TrimSpace(viper.GetString("otel_ingest_token")),
 		OpsAPI: dashboard.OpsAPIAuthConfig{
-			URL:           strings.TrimSpace(viper.GetString("dashboard_auth_opsapi_url")),
-			PublicURL:     strings.TrimSpace(viper.GetString("dashboard_auth_public_url")),
-			AllowedEmails: parseCSV(viper.GetString("dashboard_auth_allowed_emails")),
-			SessionSecret: viper.GetString("dashboard_auth_session_secret"),
-			SessionTTL:    viper.GetDuration("dashboard_auth_session_ttl"),
+			URL:               strings.TrimSpace(viper.GetString("dashboard_auth_opsapi_url")),
+			PublicURL:         strings.TrimSpace(viper.GetString("dashboard_auth_public_url")),
+			AllowedEmails:     parseCSV(viper.GetString("dashboard_auth_allowed_emails")),
+			AllowedNamespaces: parseCSV(viper.GetString("dashboard_auth_allowed_namespaces")),
+			AllowedRoles:      parseCSV(viper.GetString("dashboard_auth_allowed_roles")),
+			SessionSecret:     viper.GetString("dashboard_auth_session_secret"),
+			SessionTTL:        viper.GetDuration("dashboard_auth_session_ttl"),
 		},
 	}
 	if err := dashboard.ValidateAuthConfig(authCfg); err != nil {
 		return err
 	}
 	if authCfg.Enabled && authCfg.OpsAPI.Enabled() {
-		log.Sugar().Infof("Dashboard sign-in: OpsAPI at %s for %d allowed account(s)",
-			authCfg.OpsAPI.URL, len(authCfg.OpsAPI.AllowedEmails))
+		log.Sugar().Infof("Dashboard sign-in: OpsAPI at %s; allowed: %d email(s), namespaces %v, roles %v",
+			authCfg.OpsAPI.URL, len(authCfg.OpsAPI.AllowedEmails), authCfg.OpsAPI.AllowedNamespaces, authCfg.OpsAPI.AllowedRoles)
 		if strings.TrimSpace(authCfg.OpsAPI.SessionSecret) == "" {
 			log.Warn("dashboard_auth_session_secret is not set: sessions end whenever KubePilot restarts")
 		}

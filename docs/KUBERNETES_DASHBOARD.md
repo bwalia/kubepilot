@@ -110,19 +110,27 @@ OpsAPI admin UI:
 | --- | --- |
 | `DASHBOARD_AUTH_OPSAPI_URL` | OpsAPI, e.g. `https://opsapi.workstation.co.uk`. Setting it turns the feature on. |
 | `DASHBOARD_AUTH_PUBLIC_URL` | This dashboard's origin as browsers see it. OpsAPI only hands tokens to origins it trusts: add it to OpsAPI's `PASSWORD_RESET_ALLOWED_ORIGINS` (or its CORS allow-list). |
-| `DASHBOARD_AUTH_ALLOWED_EMAILS` | Comma-separated accounts that may sign in. **Required** — OpsAPI accounts can be self-registered. |
+| `DASHBOARD_AUTH_ALLOWED_EMAILS` | Specific people: comma-separated OpsAPI account emails. |
+| `DASHBOARD_AUTH_ALLOWED_NAMESPACES` | A group: active members of these OpsAPI namespaces (slugs). Manage who is in it from the OpsAPI admin UI, e.g. a `kubepilot-admins` namespace. |
+| `DASHBOARD_AUTH_ALLOWED_ROLES` | OpsAPI global roles, e.g. `administrative`. |
 | `DASHBOARD_AUTH_SESSION_SECRET` | Signs the session cookie. Unset = random per process, so a restart signs everyone out. |
 | `DASHBOARD_AUTH_SESSION_TTL` | Default `12h`. |
+
+Someone may sign in if **any** of the three allowlists matches; at least one must be set,
+because OpsAPI accounts can be self-registered (startup refuses otherwise). The session
+remembers which entry let the person in, so removing that email, namespace or role from
+the config ends it at the next restart. Removing someone from a namespace or role *in
+OpsAPI* takes effect at their next sign-in — at most `DASHBOARD_AUTH_SESSION_TTL` later.
 
 The flow: `/auth/login` → `/auth/start` (sets a single-use state cookie) → OpsAPI
 `/auth/signin` → `/auth/callback?token=…`. The callback checks the state, asks OpsAPI
 `GET /auth/me` whose token it is (so KubePilot needs no OpsAPI signing key), requires an
-active account on the allowlist, and sets its own `HttpOnly`, `SameSite=Lax` session
+active account that matches an allowlist, and sets its own `HttpOnly`, `SameSite=Lax` session
 cookie (`Secure` on an https public URL). The OpsAPI token is not kept. `/auth/logout`
 also signs out of OpsAPI. Unauthenticated page loads redirect to the sign-in page; API
 calls get `401` with `X-KubePilot-Login: /auth/login` and no `WWW-Authenticate`, so no
 browser prompt. Bearer and Basic credentials keep working for API clients such as the
-iOS app. Helm: `kubepilot.auth.opsapi.{url,publicURL,allowedEmails}` plus a
+iOS app. Helm: `kubepilot.auth.opsapi.{url,publicURL,allowedEmails,allowedNamespaces,allowedRoles}` plus a
 `sessionSecret` key in the auth Secret.
 
 ### Secret redaction (two layers)

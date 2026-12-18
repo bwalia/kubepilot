@@ -131,8 +131,15 @@ spec:
               value: {{ .url | quote }}
             - name: KUBEPILOT_DASHBOARD_AUTH_PUBLIC_URL
               value: {{ required "kubepilot.auth.opsapi.publicURL is required with kubepilot.auth.opsapi.url" .publicURL | quote }}
+            {{- if not (or .allowedEmails .allowedNamespaces .allowedRoles) }}
+            {{- fail "kubepilot.auth.opsapi.url needs allowedEmails, allowedNamespaces or allowedRoles: any OpsAPI account could sign in otherwise" }}
+            {{- end }}
             - name: KUBEPILOT_DASHBOARD_AUTH_ALLOWED_EMAILS
-              value: {{ required "kubepilot.auth.opsapi.allowedEmails is required with kubepilot.auth.opsapi.url" .allowedEmails | quote }}
+              value: {{ .allowedEmails | default "" | quote }}
+            - name: KUBEPILOT_DASHBOARD_AUTH_ALLOWED_NAMESPACES
+              value: {{ .allowedNamespaces | default "" | quote }}
+            - name: KUBEPILOT_DASHBOARD_AUTH_ALLOWED_ROLES
+              value: {{ .allowedRoles | default "" | quote }}
             {{- end }}
             {{- end }}
             - name: KUBEPILOT_DASHBOARD_AUTH_SESSION_SECRET

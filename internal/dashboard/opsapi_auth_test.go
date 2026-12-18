@@ -24,6 +24,15 @@ func fakeOpsAPI(t *testing.T) *httptest.Server {
 			_, _ = w.Write([]byte(`{"user":{"email":"Ops@Example.com","active":true}}`))
 		case "Bearer other":
 			_, _ = w.Write([]byte(`{"user":{"email":"someone@example.com","active":true}}`))
+		case "Bearer team":
+			_, _ = w.Write([]byte(`{"user":{"email":"dev@example.com","active":true,"roles":[{"role_name":"member"}]},
+				"namespaces":[{"slug":"other-team","status":"active","member_status":"active"},
+				              {"slug":"Platform-Team","status":"active","member_status":"active"}]}`))
+		case "Bearer suspended-member":
+			_, _ = w.Write([]byte(`{"user":{"email":"dev@example.com","active":true},
+				"namespaces":[{"slug":"platform-team","status":"active","member_status":"suspended"}]}`))
+		case "Bearer admin-role":
+			_, _ = w.Write([]byte(`{"user":{"email":"boss@example.com","active":true,"roles":[{"name":"Administrative"}]}}`))
 		case "Bearer inactive":
 			_, _ = w.Write([]byte(`{"user":{"email":"ops@example.com","active":false}}`))
 		default:
@@ -45,8 +54,10 @@ func testAuthHandler(t *testing.T, opsURL string) http.Handler {
 		OpsAPI: OpsAPIAuthConfig{
 			URL:           opsURL,
 			PublicURL:     "https://kp.example.com",
-			AllowedEmails: []string{"ops@example.com"},
-			SessionSecret: "test-secret",
+			AllowedEmails:     []string{"ops@example.com"},
+			AllowedNamespaces: []string{"platform-team"},
+			AllowedRoles:      []string{"administrative"},
+			SessionSecret:     "test-secret",
 		},
 	}
 	if err := ValidateAuthConfig(cfg); err != nil {
@@ -153,6 +164,7 @@ func TestOpsAPILoginRefusals(t *testing.T) {
 	h := testAuthHandler(t, fakeOpsAPI(t).URL)
 	for _, tc := range []struct{ token, want string }{
 		{"other", "not allowed"},
+		{"suspended-member", "not allowed"},
 		{"inactive", "did not accept"},
 		{"forged", "did not accept"},
 	} {
@@ -191,7 +203,7 @@ func TestOpsAPISessionCookie(t *testing.T) {
 	}
 	now := time.Unix(1_800_000_000, 0)
 	a.now = func() time.Time { return now }
-	value := a.newSession("ops@example.com")
+	value := a.newSession("ops@example.com", "email")
 	req := func(v string) *http.Request {
 		r := httptest.NewRequest(http.MethodGet, "/", nil)
 		r.AddCookie(&http.Cookie{Name: sessionCookieName, Value: v})
@@ -203,9 +215,13 @@ func TestOpsAPISessionCookie(t *testing.T) {
 	if a.sessionEmail(req(value+"0")) != "" || a.sessionEmail(req("x"+value)) != "" {
 		t.Fatal("tampered session accepted")
 	}
-	forged := a.newSession("someone@example.com")
-	if a.sessionEmail(req(forged)) != "" {
+	if a.sessionEmail(req(a.newSession("someone@example.com", "email"))) != "" {
 		t.Fatal("session for an email off the allowlist accepted")
+	}
+	if a.sessionEmail(req(a.newSession("dev@example.com", "namespace:gone"))) != "" ||
+		a.sessionEmail(req(a.newSession("dev@example.com", "role:gone"))) != "" ||
+		a.sessionEmail(req(a.newSession("dev@example.com", "bogus"))) != "" {
+		t.Fatal("session whose group/role is no longer allowed accepted")
 	}
 	now = now.Add(2 * time.Hour)
 	if a.sessionEmail(req(value)) != "" {
@@ -228,5 +244,45 @@ func TestValidateAuthConfig(t *testing.T) {
 	}
 	if err := ValidateAuthConfig(AuthConfig{Enabled: true, OpsAPI: OpsAPIAuthConfig{URL: "https://ops", PublicURL: "https://kp", AllowedEmails: []string{"a@b"}}}); err != nil {
 		t.Errorf("valid OpsAPI-only config refused: %v", err)
+	}
+}
+
+func TestOpsAPIGroupsAndRoles(t *testing.T) {
+	h := testAuthHandler(t, fakeOpsAPI(t).URL)
+	for _, tc := range []struct{ token, email string }{
+		{"team", "dev@example.com"},        // active member of an allowed namespace (case-insensitive slug)
+		{"admin-role", "boss@example.com"}, // holds an allowed OpsAPI role
+	} {
+		rec := signIn(t, h, tc.token, "/")
+		sess := cookie(rec, sessionCookieName)
+		if rec.Code != http.StatusFound || sess == nil {
+			t.Fatalf("%s: %d %s", tc.token, rec.Code, rec.Body.String())
+		}
+		rec = do(h, http.MethodGet, "/auth/session", func(r *http.Request) { r.AddCookie(sess) })
+		if !strings.Contains(rec.Body.String(), tc.email) {
+			t.Errorf("%s: session %s", tc.token, rec.Body.String())
+		}
+	}
+}
+
+func TestOpsAPIGrantRevokedWithConfig(t *testing.T) {
+	base := OpsAPIAuthConfig{URL: "https://ops", PublicURL: "https://kp", SessionSecret: "k",
+		AllowedNamespaces: []string{"platform-team"}}
+	a, err := newOpsAPIAuth(base)
+	if err != nil {
+		t.Fatal(err)
+	}
+	value := a.newSession("dev@example.com", a.grantFor(opsapiIdentity{Email: "dev@example.com", Namespaces: []string{"platform-team"}}))
+	r := httptest.NewRequest(http.MethodGet, "/", nil)
+	r.AddCookie(&http.Cookie{Name: sessionCookieName, Value: value})
+	if a.sessionEmail(r) != "dev@example.com" {
+		t.Fatal("group session refused")
+	}
+	// Same key, group removed from the config (a restart with a new allowlist).
+	base.AllowedNamespaces = nil
+	base.AllowedEmails = []string{"ops@example.com"}
+	b, _ := newOpsAPIAuth(base)
+	if b.sessionEmail(r) != "" {
+		t.Fatal("session survived its group being removed from the allowlist")
 	}
 }
