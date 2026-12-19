@@ -315,18 +315,20 @@ func (a *opsapiAuth) handleLoginPage(w http.ResponseWriter, r *http.Request, err
 		http.Redirect(w, r, next, http.StatusFound)
 		return
 	}
+	host, origin := a.base, a.base
+	if u, err := url.Parse(a.base); err == nil {
+		host, origin = u.Host, u.Scheme+"://"+u.Host
+	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	w.Header().Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'")
+	// The form posts to /auth/start, which redirects to OpsAPI. Browsers check
+	// form-action against every hop of that redirect, so OpsAPI must be listed.
+	w.Header().Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; form-action 'self' "+origin+"; frame-ancestors 'none'")
 	w.Header().Set("X-Frame-Options", "DENY")
 	status := http.StatusOK
 	if errMsg != "" {
 		status = http.StatusForbidden
 	}
 	w.WriteHeader(status)
-	host := a.base
-	if u, err := url.Parse(a.base); err == nil {
-		host = u.Host
-	}
 	_ = a.loginPage.Execute(w, map[string]string{"Next": next, "Error": errMsg, "OpsAPIHost": host})
 }
 

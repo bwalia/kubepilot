@@ -52,8 +52,8 @@ func testAuthHandler(t *testing.T, opsURL string) http.Handler {
 		Username: "admin",
 		Password: "pw",
 		OpsAPI: OpsAPIAuthConfig{
-			URL:           opsURL,
-			PublicURL:     "https://kp.example.com",
+			URL:               opsURL,
+			PublicURL:         "https://kp.example.com",
 			AllowedEmails:     []string{"ops@example.com"},
 			AllowedNamespaces: []string{"platform-team"},
 			AllowedRoles:      []string{"administrative"},
@@ -109,7 +109,8 @@ func signIn(t *testing.T, h http.Handler, token, next string) *httptest.Response
 }
 
 func TestOpsAPILoginFlow(t *testing.T) {
-	h := testAuthHandler(t, fakeOpsAPI(t).URL)
+	ops := fakeOpsAPI(t).URL
+	h := testAuthHandler(t, ops)
 
 	// A page load without a session goes to the sign-in page, not a Basic prompt.
 	rec := do(h, http.MethodGet, "/dashboard/?x=1", func(r *http.Request) { r.Header.Set("Accept", "text/html") })
@@ -124,6 +125,10 @@ func TestOpsAPILoginFlow(t *testing.T) {
 	// The login page itself is public.
 	if rec = do(h, http.MethodGet, "/auth/login", nil); rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "Sign in with OpsAPI") {
 		t.Fatalf("login page: %d", rec.Code)
+	}
+	// The sign-in form redirects to OpsAPI, so the CSP must allow it as a form target.
+	if csp := rec.Header().Get("Content-Security-Policy"); !strings.Contains(csp, "form-action 'self' "+ops+";") {
+		t.Fatalf("login page CSP does not allow OpsAPI as a form target: %q", csp)
 	}
 
 	// Successful sign-in: session cookie, back to where they were going.
