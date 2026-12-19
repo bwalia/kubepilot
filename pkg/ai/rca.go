@@ -122,9 +122,10 @@ func (r *RCAEngine) AnalyzePod(ctx context.Context, namespace, podName string) (
 	logInfo := truncateLogs(logs, 4000)
 	resourceInfo := formatResourceMetrics(diag.ResourceUsage)
 	ownerInfo := formatOwnerChain(diag.OwnerChain)
+	jobInfo := formatJobHistory(diag.Job, time.Now())
 
 	userPrompt := fmt.Sprintf(rcaPodUserPromptTemplate,
-		podInfo, containerInfo, conditionInfo, eventInfo, logInfo, resourceInfo, ownerInfo)
+		podInfo, containerInfo, conditionInfo, eventInfo, logInfo, resourceInfo, ownerInfo, jobInfo)
 
 	// Add scenario-specific hints if we can identify the failure mode.
 	scenario := identifyScenario(diag)
@@ -160,6 +161,8 @@ func (r *RCAEngine) AnalyzePod(ctx context.Context, namespace, podName string) (
 		)
 		report = r.buildFallbackReport(namespace, podName, raw, diag)
 	}
+
+	applyStatusGuards(report, diag, namespace)
 
 	if r.evidenceContributor != nil {
 		report.EvidenceChain = append(report.EvidenceChain, r.evidenceContributor.ContributeEvidence(ctx, namespace, podName)...)
@@ -239,8 +242,11 @@ func (r *RCAEngine) parseLLMResponse(raw, namespace, podName string) (*RCAReport
 func (r *RCAEngine) buildFallbackReport(namespace, podName, rawResponse string, diag *k8s.PodDiagnostics) *RCAReport {
 	scenario := identifyScenario(diag)
 	severity := SeverityMedium
-	if scenario == "OOMKilled" || scenario == "CrashLoopBackOff" {
+	switch scenario {
+	case "OOMKilled", "CrashLoopBackOff":
 		severity = SeverityHigh
+	case "PastJobFailure":
+		severity = SeverityLow
 	}
 
 	report := &RCAReport{
@@ -283,6 +289,9 @@ func (r *RCAEngine) buildFallbackReport(namespace, podName, rawResponse string, 
 
 // identifyScenario determines the primary failure mode from pod diagnostics.
 func identifyScenario(diag *k8s.PodDiagnostics) string {
+	if isPastJobFailure(diag) {
+		return "PastJobFailure"
+	}
 	for _, cs := range diag.ContainerStatuses {
 		switch {
 		case cs.StateReason == "CrashLoopBackOff":
@@ -337,8 +346,14 @@ func formatContainerStatuses(statuses []k8s.ContainerDiag) string {
 	}
 	var sb strings.Builder
 	for _, cs := range statuses {
-		fmt.Fprintf(&sb, "- %s: image=%s, state=%s, reason=%s, restarts=%d, exit_code=%d",
-			cs.Name, cs.Image, cs.State, cs.StateReason, cs.RestartCount, cs.ExitCode)
+		fmt.Fprintf(&sb, "- %s: image=%s, image_pulled=%s, state=%s, reason=%s, restarts=%d, exit_code=%d",
+			cs.Name, cs.Image, yesNo(cs.ImageID != ""), cs.State, cs.StateReason, cs.RestartCount, cs.ExitCode)
+		if cs.StartedAt != nil {
+			fmt.Fprintf(&sb, ", started=%s", cs.StartedAt.UTC().Format(time.RFC3339))
+		}
+		if cs.FinishedAt != nil {
+			fmt.Fprintf(&sb, ", finished=%s", cs.FinishedAt.UTC().Format(time.RFC3339))
+		}
 		if cs.LastTerminatedReason != "" {
 			fmt.Fprintf(&sb, ", last_terminated=%s", cs.LastTerminatedReason)
 		}
