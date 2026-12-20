@@ -18,16 +18,21 @@ type PodCondition struct {
 
 // ContainerDiag holds diagnostic information for a single container.
 type ContainerDiag struct {
-	Name                 string  `json:"name"`
-	Image                string  `json:"image"`
-	Ready                bool    `json:"ready"`
-	RestartCount         int32   `json:"restart_count"`
-	State                string  `json:"state"`        // Running, Waiting, Terminated
-	StateReason          string  `json:"state_reason"` // CrashLoopBackOff, OOMKilled, etc.
-	StateMessage         string  `json:"state_message"`
-	ExitCode             int32   `json:"exit_code"`
-	LastTerminatedReason string  `json:"last_terminated_reason,omitempty"`
-	Ports                []int32 `json:"ports,omitempty"` // declared container ports (for port-forward)
+	Name                 string `json:"name"`
+	Image                string `json:"image"`
+	Ready                bool   `json:"ready"`
+	RestartCount         int32  `json:"restart_count"`
+	State                string `json:"state"`        // Running, Waiting, Terminated
+	StateReason          string `json:"state_reason"` // CrashLoopBackOff, OOMKilled, etc.
+	StateMessage         string `json:"state_message"`
+	ExitCode             int32  `json:"exit_code"`
+	LastTerminatedReason string `json:"last_terminated_reason,omitempty"`
+	// ImageID is set by the kubelet once the image has been pulled. A
+	// container with an ImageID did not fail to pull its image.
+	ImageID    string     `json:"image_id,omitempty"`
+	StartedAt  *time.Time `json:"started_at,omitempty"`
+	FinishedAt *time.Time `json:"finished_at,omitempty"`
+	Ports      []int32    `json:"ports,omitempty"` // declared container ports (for port-forward)
 }
 
 // OwnerRef traces the ownership chain of a resource.
@@ -55,6 +60,9 @@ type PodDiagnostics struct {
 	Tolerations       []string          `json:"tolerations,omitempty"`
 	NodeSelector      map[string]string `json:"node_selector,omitempty"`
 	Volumes           []string          `json:"volumes,omitempty"`
+	// Job is set when the pod belongs to a Job: whether the failure is still
+	// happening or a later run of the same CronJob has already succeeded.
+	Job *JobContext `json:"job,omitempty"`
 }
 
 // DeploymentDiagnostics provides comprehensive deployment information.
@@ -110,10 +118,12 @@ func (c *Client) GetPodDiagnostics(ctx context.Context, namespace, podName strin
 			Image:        cs.Image,
 			Ready:        cs.Ready,
 			RestartCount: cs.RestartCount,
+			ImageID:      cs.ImageID,
 		}
 
 		if cs.State.Running != nil {
 			cd.State = "Running"
+			cd.StartedAt = timePtr(cs.State.Running.StartedAt)
 		} else if cs.State.Waiting != nil {
 			cd.State = "Waiting"
 			cd.StateReason = cs.State.Waiting.Reason
@@ -123,6 +133,8 @@ func (c *Client) GetPodDiagnostics(ctx context.Context, namespace, podName strin
 			cd.StateReason = cs.State.Terminated.Reason
 			cd.StateMessage = cs.State.Terminated.Message
 			cd.ExitCode = cs.State.Terminated.ExitCode
+			cd.StartedAt = timePtr(cs.State.Terminated.StartedAt)
+			cd.FinishedAt = timePtr(cs.State.Terminated.FinishedAt)
 		}
 
 		if cs.LastTerminationState.Terminated != nil {
@@ -162,6 +174,9 @@ func (c *Client) GetPodDiagnostics(ctx context.Context, namespace, podName strin
 	for _, v := range pod.Spec.Volumes {
 		diag.Volumes = append(diag.Volumes, v.Name)
 	}
+
+	// Job history — non-fatal if this fails.
+	diag.Job = c.jobContext(ctx, pod)
 
 	// Fetch related events — non-fatal if this fails.
 	events, err := c.GetEventsForResource(ctx, namespace, podName, "Pod")
@@ -211,6 +226,14 @@ func (c *Client) GetDeploymentDiagnostics(ctx context.Context, namespace, name s
 	}
 
 	return diag, nil
+}
+
+func timePtr(t metav1.Time) *time.Time {
+	if t.IsZero() {
+		return nil
+	}
+	v := t.Time
+	return &v
 }
 
 func buildOwnerChain(refs []metav1.OwnerReference) []OwnerRef {

@@ -55,6 +55,16 @@ You receive diagnostic data about a failing Kubernetes resource and must produce
 - OOM / OOMKilled is a MEMORY condition (exit 137, LastTerminatedReason=OOMKilled). High CPU does not imply OOM.
 - Many Unhealthy Liveness/Readiness events with rising RestartCount usually mean overloaded workers or probe timeouts that are too short — remediate probes or reduce load, do not invent an OOM story from CPU alone.
 
+## Did the image pull? Is the failure still happening? (check before diagnosing)
+- Each container status says image_pulled=yes when the kubelet recorded an image ID. If image_pulled=yes, or the container has a started time, the image pulled and the container ran: do NOT diagnose ImagePull. Category ImagePull requires the container to be Waiting with reason ErrImagePull or ImagePullBackOff.
+- Errors such as "Could not resolve host", "connection refused" or TLS failures in the LOGS come from the application's own network calls, not from pulling the image. Classify them as Network and name the host the application could not reach.
+- Read the Job History section. If a later run of the same CronJob completed, this pod's failure is in the past and is not ongoing: say so in the summary, use severity low or info, and state when it failed and when the next run succeeded. A one-off failure followed by successes is transient; do not prescribe infrastructure changes for it.
+
+## Pods owned by a Job or CronJob
+- A finished Job never recreates a deleted pod, so delete_pod does nothing useful, and "kubectl run" creates an unmanaged pod with none of the Job's command, env or service account. Never suggest either.
+- To clear an old failed run, delete the Job: kubectl delete job <job-name> -n <namespace> (this also removes its pods). Fixes belong in the CronJob's pod template, wherever it is defined.
+- To re-run now: kubectl create job --from=cronjob/<cronjob-name> <new-job-name> -n <namespace>.
+
 ## Remediation command rules
 - For scale/restart/patch, target the controller from the owner chain: Deployment or StatefulSet name — NEVER a ReplicaSet name that embeds a pod-template hash (e.g. polyglot-benchmarks-njs-fbc5b9697).
 - Scaling to the current replica count is not a remediation; say so and pick a different action.
@@ -87,6 +97,9 @@ const rcaPodUserPromptTemplate = `Perform root cause analysis for the following 
 ## Owner Chain
 %s
 
+## Job History
+%s
+
 Analyze all the above data and produce a structured RCA report in JSON format.`
 
 // rcaScenarioHints provides additional context for known failure patterns.
@@ -112,6 +125,10 @@ Key signals: "ImagePullBackOff" or "ErrImagePull" in events, no container runnin
 	"Pending": `The pod is stuck in Pending state — the scheduler cannot place it.
 Common causes: insufficient resources, node selector/affinity mismatch, taints without tolerations, PVC not bound.
 Key signals: FailedScheduling events, pod conditions showing Unschedulable.`,
+
+	"PastJobFailure": `This pod belongs to a Job whose run failed, but a LATER run of the same CronJob completed successfully (see Job History).
+The failure is not ongoing. Explain what made this one run fail (from its logs and exit code), say it has since recovered, and keep severity low or info.
+Remediation: clean up with kubectl delete job <job-name> -n <namespace>; suggest hardening (e.g. retries in the job's script) only as an optional manual step. Never delete_pod and never kubectl run.`,
 
 	"Error": `The container exited with an error.
 Common causes: application crash, failed entrypoint, missing dependencies, configuration errors.
