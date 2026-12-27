@@ -30,6 +30,7 @@ package dashboard
 // takes effect at their next sign-in (at most SessionTTL later).
 
 import (
+	"bytes"
 	"context"
 	"crypto/hmac"
 	"crypto/rand"
@@ -404,6 +405,37 @@ func activeOrEmpty(s string) bool { return s == "" || strings.EqualFold(s, "acti
 var errNotAuthenticated = errors.New("opsapi did not accept the token")
 
 // whoAmI asks OpsAPI whose token this is.
+// redeemLoginCode swaps the one-time login_code OpsAPI sends instead of a
+// long token for the token itself (POST /auth/saml/exchange, single use).
+func (a *opsapiAuth) redeemLoginCode(ctx context.Context, code string) (string, error) {
+	payload, _ := json.Marshal(map[string]string{"code": code})
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, a.base+"/auth/saml/exchange", bytes.NewReader(payload))
+	if err != nil {
+		return "", err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Accept", "application/json")
+	resp, err := a.client.Do(req)
+	if err != nil {
+		return "", fmt.Errorf("calling OpsAPI: %w", err)
+	}
+	defer resp.Body.Close()
+	body, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+	if resp.StatusCode == http.StatusBadRequest || resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden {
+		return "", errNotAuthenticated
+	}
+	if resp.StatusCode != http.StatusOK {
+		return "", fmt.Errorf("OpsAPI /auth/saml/exchange returned HTTP %d", resp.StatusCode)
+	}
+	var out struct {
+		Token string `json:"token"`
+	}
+	if err := json.Unmarshal(body, &out); err != nil || strings.TrimSpace(out.Token) == "" {
+		return "", errNotAuthenticated
+	}
+	return strings.TrimSpace(out.Token), nil
+}
+
 func (a *opsapiAuth) whoAmI(ctx context.Context, token string) (opsapiIdentity, error) {
 	var id opsapiIdentity
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, a.base+"/auth/me", nil)
@@ -456,12 +488,27 @@ func (a *opsapiAuth) whoAmI(ctx context.Context, token string) (opsapiIdentity, 
 func (a *opsapiAuth) handleCallback(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	token := strings.TrimSpace(q.Get("token"))
+	code := strings.TrimSpace(q.Get("login_code"))
 	state, next, ok := a.readState(r)
 	// The state cookie is single-use.
 	a.setCookie(w, stateCookieName, "", -1)
-	if !ok || token == "" || !hmac.Equal([]byte(state), []byte(q.Get("redirect"))) {
+	if !ok || (token == "" && code == "") || !hmac.Equal([]byte(state), []byte(q.Get("redirect"))) {
 		a.handleLoginPage(w, withNext(r, next), "That sign-in link has expired or was not started here. Please sign in again.")
 		return
+	}
+	if token == "" {
+		// A long token (an account in many workspaces) comes back as a
+		// one-time code instead, so the redirect fits proxy header limits.
+		t, err := a.redeemLoginCode(r.Context(), code)
+		if err != nil {
+			msg := "OpsAPI could not be reached to confirm your sign-in. Please try again."
+			if errors.Is(err, errNotAuthenticated) {
+				msg = "That sign-in link has expired. Please sign in again."
+			}
+			a.handleLoginPage(w, withNext(r, next), msg)
+			return
+		}
+		token = t
 	}
 	id, err := a.whoAmI(r.Context(), token)
 	if err != nil {
