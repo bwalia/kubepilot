@@ -1,6 +1,7 @@
 package dashboard
 
 import (
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -14,6 +15,18 @@ import (
 func fakeOpsAPI(t *testing.T) *httptest.Server {
 	t.Helper()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/auth/saml/exchange" && r.Method == http.MethodPost {
+			w.Header().Set("Content-Type", "application/json")
+			var b struct{ Code string }
+			_ = json.NewDecoder(r.Body).Decode(&b)
+			if b.Code != "code-good" {
+				w.WriteHeader(http.StatusBadRequest)
+				_, _ = w.Write([]byte(`{"error":"This sign-in link has expired."}`))
+				return
+			}
+			_, _ = w.Write([]byte(`{"success":true,"token":"good"}`))
+			return
+		}
 		if r.URL.Path != "/auth/me" {
 			http.NotFound(w, r)
 			return
@@ -91,6 +104,10 @@ func cookie(rec *httptest.ResponseRecorder, name string) *http.Cookie {
 
 // signIn runs /auth/start then /auth/callback with the given OpsAPI token.
 func signIn(t *testing.T, h http.Handler, token, next string) *httptest.ResponseRecorder {
+	return signInWith(t, h, "token="+token, next)
+}
+
+func signInWith(t *testing.T, h http.Handler, param, next string) *httptest.ResponseRecorder {
 	t.Helper()
 	start := do(h, http.MethodGet, "/auth/start?next="+url.QueryEscape(next), nil)
 	if start.Code != http.StatusFound {
@@ -105,7 +122,7 @@ func signIn(t *testing.T, h http.Handler, token, next string) *httptest.Response
 	if sc == nil || !sc.HttpOnly || !sc.Secure {
 		t.Fatalf("state cookie missing or not HttpOnly+Secure: %+v", sc)
 	}
-	return do(h, http.MethodGet, "/auth/callback?token="+token+"&redirect="+state, func(r *http.Request) { r.AddCookie(sc) })
+	return do(h, http.MethodGet, "/auth/callback?"+param+"&redirect="+state, func(r *http.Request) { r.AddCookie(sc) })
 }
 
 func TestOpsAPILoginFlow(t *testing.T) {
@@ -289,5 +306,18 @@ func TestOpsAPIGrantRevokedWithConfig(t *testing.T) {
 	b, _ := newOpsAPIAuth(base)
 	if b.sessionEmail(r) != "" {
 		t.Fatal("session survived its group being removed from the allowlist")
+	}
+}
+
+// A long OpsAPI token arrives as a one-time login_code, redeemed server-side.
+func TestOpsAPILoginCode(t *testing.T) {
+	h := testAuthHandler(t, fakeOpsAPI(t).URL)
+	rec := signInWith(t, h, "login_code=code-good", "/dashboard/")
+	if rec.Code != http.StatusFound || rec.Header().Get("Location") != "/dashboard/" || cookie(rec, sessionCookieName) == nil {
+		t.Fatalf("login_code: %d %q %s", rec.Code, rec.Header().Get("Location"), rec.Body.String())
+	}
+	rec = signInWith(t, h, "login_code=used-or-bad", "/dashboard/")
+	if rec.Code == http.StatusFound || !strings.Contains(rec.Body.String(), "expired") {
+		t.Fatalf("bad login_code: %d %s", rec.Code, rec.Body.String())
 	}
 }
